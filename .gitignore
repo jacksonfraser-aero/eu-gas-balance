@@ -1,0 +1,13 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# Data and outputs (large, regenerable, third-party licensed)
+data/
+logs/
+
+# OS / editor
+.DS_Store
+.vscode/
