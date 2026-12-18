@@ -74,7 +74,7 @@ def process(day, key, nbytes):
 
         parts = []
         for chunk in pd.read_csv(z.open(name), usecols=[tcol] + COLS,
-                                 chunksize=1_000_000, low_memory=False):
+                                 chunksize=250_000, low_memory=False):
             big = chunk[chunk["Length"] >= MIN_LENGTH]
             if not big.empty:
                 parts.append(big)
