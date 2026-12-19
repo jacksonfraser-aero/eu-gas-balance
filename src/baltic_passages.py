@@ -12,7 +12,7 @@ DAILY = ROOT / "data" / "processed" / "baltic_lng_daily.csv"
 LON_GATE, LAT_SOUND, LON_EAST = 12.3, 55.5, 13.0
 MIN_STAY = pd.Timedelta("12h")
 MIN_GAP = pd.Timedelta("48h")
-MWH_PER_M3 = 6.3
+MWH_PER_M3 = 6.6
 LOAD_FACTOR = 0.95
 
 
