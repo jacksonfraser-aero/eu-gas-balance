@@ -1,0 +1,125 @@
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LinearRegression
+
+ROOT = Path(__file__).resolve().parents[1]
+STORAGE = ROOT / "data" / "processed" / "eu_storage_daily.csv"
+WEATHER = ROOT / "data" / "processed" / "weather_eu_daily.csv"
+OUT = ROOT / "data" / "processed" / "demand_backtest.csv"
+FIRST_WINTER = 2017
+FEATURES = ["hdd", "hdd_prev", "wind", "weekend", "holiday", "full_pct"]
+MONTHS = [12, 1, 2, 3]
+
+
+def load():
+    s = pd.read_csv(STORAGE, index_col=0, parse_dates=True)
+    w = pd.read_csv(WEATHER, index_col=0, parse_dates=True)
+    df = s[["storage_twh", "capacity_twh", "net_withdrawal_gwh"]].join(w, how="inner")
+    df["y"] = df["net_withdrawal_gwh"] / 1000
+    df["full_pct"] = (100 * df["storage_twh"] / df["capacity_twh"]).shift(1)
+    df["hdd_prev"] = df["hdd"].shift(1)
+    df["wind"] = df["wind_max_kmh"]
+    df["weekend"] = (df.index.day_of_week>= 5).astype(float)
+    md = df.index.month * 100 + df.index.day
+    df["holiday"] = ((md >= 1224) | (md <= 101)).astype(float)
+    df["winter"] = np.where(df.index.month >= 7, df.index.year, df.index.year - 1)
+    keep = df.index.month.isin([11, 12, 1, 2, 3]) & (df["winter"] >= FIRST_WINTER)
+    return df[keep].dropna(subset=FEATURES + ["y"]), w
+
+
+def design(d):
+    X = d[FEATURES].copy()
+    for m in MONTHS:
+        X[f"m{m}"] = (d.index.month == m).astype(float)
+    return X
+
+
+def fit(train):
+    X = design(train)
+    Z = pd.concat([X, pd.get_dummies(train["winter"], prefix="w", dtype=float)], axis=1)
+    reg = LinearRegression(fit_intercept=False).fit(Z, train["y"])
+    coef = pd.Series(reg.coef_, index=Z.columns)
+    resid = train["y"] - reg.predict(Z)
+    return coef[X.columns], coef.drop(X.columns), reg.score(Z, train["y"]), resid.std()
+
+
+def split(d):
+    early = (d.index.month == 11) | ((d.index.month == 12) & (d.index.day <= 15))
+    return d[early], d[~early]
+
+
+def simulate(late, beta, level, storage, capacity):
+    out = []
+    for _, row in design(late).iterrows():
+        row["full_pct"] = 100 * storage / capacity
+        y = float(row @ beta) + level
+        storage -= y
+        out.append(y)
+    return pd.Series(out, index=late.index)
+
+
+def normals(w):
+    base = w.loc["1991":"2020"]
+    return base.groupby([base.index.month, base.index.day])[["hdd", "wind_max_kmh"]].mean()
+
+
+def with_normal_weather(d, norm):
+    d = d.copy()
+    keys = list(zip(d.index.month, d.index.day))
+    d["hdd"] = norm.loc[keys, "hdd"].to_numpy()
+    d["wind"] = norm.loc[keys, "wind_max_kmh"].to_numpy()
+    d["hdd_prev"] = d["hdd"].shift(1).fillna(d["hdd"].iloc[0])
+    return d
+
+
+def backtest(df, w):
+    norm = normals(w)
+    winters = sorted(df["winter"].unique())
+    rows = []
+    for W in winters:
+        prior = [v for v in winters if v < W]
+        early, late = split(df[df["winter"] == W])
+        if len(prior) < 2 or late.empty or late.index.max() < pd.Timestamp(W + 1, 3, 31):
+            continue
+        beta = fit(df[df["winter"].isin(prior)])[0]
+        level = (early["y"] - design(early) @ beta).mean()
+        start = early["storage_twh"].iloc[-1]
+        cap = late["capacity_twh"].iloc[0]
+        prior_draws = [split(df[df["winter"] == v])[1]["y"].sum() for v in prior[-5:]]
+        rows.append({
+            "winter": f"{W}-{str(W + 1)[2:]}",
+            "actual": late["y"].sum(),
+            "model_actual_wx": simulate(late, beta, level, start, cap).sum(),
+            "model_normal_wx": simulate(with_normal_weather(late, norm), beta, level, start, cap).sum(),
+            "prior_avg": np.mean(prior_draws),
+            "persistence": early["y"].mean() * len(late),
+        })
+    return pd.DataFrame(rows).set_index("winter")
+
+
+def main():
+    df, w = load()
+    print(f"{len(df)} winter days, winters {df['winter'].min()} to {df['winter'].max()}")
+
+    beta, levels, r2, sd = fit(df)
+    print(f"\nAll winters: R2 {r2:.3f}, residual std {sd:.3f} TWh/d")
+    print("\nCoefficients (TWh/d per unit):")
+    print(beta.round(4).to_string())
+    print("\nWinter levels (TWh/d):")
+    print(levels.round(2).to_string())
+
+    bt = backtest(df, w)
+    err = bt.drop(columns="actual").sub(bt["actual"], axis=0)
+    print("\nWithdrawal 16 Dec to 31 Mar (TWh):")
+    print(bt.round(1).to_string())
+    print("\nError (TWh), positive = forecast too high:")
+    print(err.round(1).to_string())
+    print("\nMean absolute error (TWh):")
+    print(err.abs().mean().round(1).to_string())
+    bt.join(err.add_suffix("_err")).round(2).to_csv(OUT)
+
+
+if __name__ == "__main__":
+    main()
