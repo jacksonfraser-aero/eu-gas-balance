@@ -72,10 +72,19 @@ def simulate(late, beta, level, storage, capacity):
         out.append(y)
     return pd.Series(out, index=late.index)
 
+def winter_trend(w, W):
+    s = w.loc[:f"{W}-06-30"]
+    s = s[s.index.month.isin([12, 1, 2, 3])]
+    winter = s.index.year - (s.index.month < 7)
+    h = s["hdd"].groupby(winter).mean()
+    h = h[(h.index >= 1991) & (h.index < W)]
+    return np.polyfit(h.index, h.values, 1)[0]
 
 def normals(w, W, years=15):
     base = w.loc[str(W - years):str(W - 1)]
-    return base.groupby([base.index.month, base.index.day])[["hdd", "wind_max_kmh"]].mean()
+    n = base.groupby([base.index.month, base.index.day])[["hdd", "wind_max_kmh"]].mean()
+    n["hdd"] = (n["hdd"] + winter_trend(w, W) * (years / 2 + 1)).clip(lower=0)
+    return n
 
 def scenario(late, norm, normal_wx, lng_flat):
     d = late.copy()

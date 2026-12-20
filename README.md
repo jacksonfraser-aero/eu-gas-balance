@@ -28,3 +28,5 @@ rebuild them.
 ** Timing ** 80% of tracked cargos are followed by a discharge at the stated terminal within 3 days, against 52% when the cargos are placed on random dates.
 
 ** Limitations ** AIS draught is entered manually and often stale, so voyages are classified from the whole passage, not single readings. Destination strings are free text. Cargo size is estimated from length, not reported. Coverage is limited to Danish shore stations.
+
+** Weather Normals ** 15-year daily averages shifted by a linear winter warming trend (-0.56 HDD/day per decade, 1991-2025), estimated on prior winters only. All seven test winteres were warmer than their normals. The trend explains about a third of the gap and the rest is unforecastable (2019-20 and 2023-24 were exceptionally mild). I did not tune further to a seven winter sample.
