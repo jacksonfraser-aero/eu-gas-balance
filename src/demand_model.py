@@ -7,16 +7,29 @@ from sklearn.linear_model import LinearRegression
 ROOT = Path(__file__).resolve().parents[1]
 STORAGE = ROOT / "data" / "processed" / "eu_storage_daily.csv"
 WEATHER = ROOT / "data" / "processed" / "weather_eu_daily.csv"
+ALSI = ROOT / "data" / "raw" / "alsi"
 OUT = ROOT / "data" / "processed" / "demand_backtest.csv"
 FIRST_WINTER = 2017
-FEATURES = ["hdd", "hdd_prev", "wind", "weekend", "holiday", "full_pct"]
+FEATURES = ["hdd", "hdd_prev", "wind", "weekend", "holiday", "full_pct", "lng"]
 MONTHS = [12, 1, 2, 3]
+METHODS = ["perfect", "wx_known", "lng_known", "fair", "prior_avg", "persistence"]
 
+
+def lng_daily():
+    parts = {}
+    for f in sorted(ALSI.glob("*.csv")):
+        s = pd.read_csv(f, parse_dates=["day"]).groupby("day")["sendout_gwh"].sum()
+        parts[f.stem] = s
+        t = pd.DataFrame(parts)
+        t = t.reindex(pd.date_range(t.index.min(), t.index.max()))
+        t = t.ffill(limit=3).interpolate(limit_area="inside").fillna(0)
+    return t.sum(axis=1) / 1000
 
 def load():
     s = pd.read_csv(STORAGE, index_col=0, parse_dates=True)
     w = pd.read_csv(WEATHER, index_col=0, parse_dates=True)
     df = s[["storage_twh", "capacity_twh", "net_withdrawal_gwh"]].join(w, how="inner")
+    df["lng"] = lng_daily().reindex(df.index)
     df["y"] = df["net_withdrawal_gwh"] / 1000
     df["full_pct"] = (100 * df["storage_twh"] / df["capacity_twh"]).shift(1)
     df["hdd_prev"] = df["hdd"].shift(1)
@@ -65,13 +78,17 @@ def normals(w):
     return base.groupby([base.index.month, base.index.day])[["hdd", "wind_max_kmh"]].mean()
 
 
-def with_normal_weather(d, norm):
-    d = d.copy()
-    keys = list(zip(d.index.month, d.index.day))
-    d["hdd"] = norm.loc[keys, "hdd"].to_numpy()
-    d["wind"] = norm.loc[keys, "wind_max_kmh"].to_numpy()
-    d["hdd_prev"] = d["hdd"].shift(1).fillna(d["hdd"].iloc[0])
+def scenario(late, norm, normal_wx, lng_flat):
+    d = late.copy()
+    if normal_wx:
+        keys = list(zip(d.index.month, d.index.day))
+        d["hdd"] = norm.loc[keys, "hdd"].to_numpy()
+        d["wind"] = norm.loc[keys, "wind_max_kmh"].to_numpy()
+        d["hdd_prev"] = d["hdd"].shift(1).fillna(d["hdd"].iloc[0])
+    if lng_flat is not None:
+        d["lng"] = lng_flat
     return d
+
 
 
 def backtest(df, w):
@@ -87,14 +104,23 @@ def backtest(df, w):
         level = (early["y"] - design(early) @ beta).mean()
         start = early["storage_twh"].iloc[-1]
         cap = late["capacity_twh"].iloc[0]
+        flat = early["lng"].mean()
+
+        def run(normal_wx, lng_flat):
+            d = scenario(late, norm, normal_wx, lng_flat)
+            return simulate(d, beta, level, start, cap).sum()
         prior_draws = [split(df[df["winter"] == v])[1]["y"].sum() for v in prior[-5:]]
         rows.append({
             "winter": f"{W}-{str(W + 1)[2:]}",
             "actual": late["y"].sum(),
-            "model_actual_wx": simulate(late, beta, level, start, cap).sum(),
-            "model_normal_wx": simulate(with_normal_weather(late, norm), beta, level, start, cap).sum(),
+            "perfect": run(False, None),
+            "wx_known": run(False, flat),
+            "lng_known": run(True, None),
+            "fair": run(True, flat),
             "prior_avg": np.mean(prior_draws),
             "persistence": early["y"].mean() * len(late),
+            "lng_early": flat,
+            "lng_late": late["lng"].mean(),
         })
     return pd.DataFrame(rows).set_index("winter")
 
@@ -111,9 +137,11 @@ def main():
     print(levels.round(2).to_string())
 
     bt = backtest(df, w)
-    err = bt.drop(columns="actual").sub(bt["actual"], axis=0)
+    err = bt[METHODS].sub(bt["actual"], axis=0)
+    print("\nLNG send-out, TWh/d (1 Nov to 15 Dec vs 16 Dec to 31 Mar):")
+    print(bt[["lng_early", "lng_late"]].round(2).to_string())
     print("\nWithdrawal 16 Dec to 31 Mar (TWh):")
-    print(bt.round(1).to_string())
+    print(bt[["actual"] + METHODS].round(1).to_string())
     print("\nError (TWh), positive = forecast too high:")
     print(err.round(1).to_string())
     print("\nMean absolute error (TWh):")
