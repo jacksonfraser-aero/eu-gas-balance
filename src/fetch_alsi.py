@@ -9,23 +9,42 @@ import requests
 API = "https://alsi.gie.eu/api"
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "raw" / "alsi"
-COUNTRIES = ["PL", "LT", "FI"]
-START = "2024-10-01"
+COUNTRIES = ["BE", "DE", "ES", "FI", "FR", "GR", "HR", "IT", "LT", "NL", "PL", "PT"]
+START = "2017-01-01"
+
+
+def get(params, key):
+    for wait in (5, 20, 60, 0):
+        try:
+            r = requests.get(API, params=params, headers={"x-key": key}, timeout=120)
+            if r.status_code != 429 and r.status_code < 500:
+                r.raise_for_status()
+                return r.json()
+            err = f"HTTP {r.status_code}"
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+            err = type(e).__name__
+        if wait:
+            print(f"  {params['country']} {params['from']} page {params['page']}: {err}, "
+                  f"retrying in {wait}s", flush=True)
+            time.sleep(wait)
+    raise RuntimeError(f"{params['country']} {params['from']}: gave up ({err})")
 
 
 def fetch(country, start, end, key):
-    rows, page = [], 1
-    while True:
-        r = requests.get(API, params={"country": country, "from": start, "to": end,
-                                      "page": page, "size": 300},
-                         headers={"x-key": key}, timeout=30)
-        r.raise_for_status()
-        j = r.json()
-        rows.extend(j["data"])
-        if page >= int(j.get("last_page", 1)):
-            return rows
-        page += 1
-        time.sleep(0.5)
+    rows = []
+    start, end = pd.Timestamp(start), pd.Timestamp(end)
+    for year in range(start.year, end.year + 1):
+        a = max(start, pd.Timestamp(year, 1, 1)).strftime("%Y-%m-%d")
+        b = min(end, pd.Timestamp(year, 12, 31)).strftime("%Y-%m-%d")
+        page = 1
+        while True:
+            j = get({"country": country, "from": a, "to": b, "page": page, "size": 300}, key)
+            rows.extend(j["data"])
+            if page >= int(j.get("last_page", 1)):
+                break
+            page += 1
+            time.sleep(0.5)
+    return rows
 
 
 def tidy(rows):
