@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EU gas storage outlook</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>EU gas storage outlook, winter 2026-27</h1>
+  <p class="sub" id="asof"></p>
+
+  <section class="kpis">
+    <div class="kpi"><span class="label">End-March median</span><span class="value" id="k-med"></span></div>
+    <div class="kpi"><span class="label">1-in-10 cold</span><span class="value" id="k-p10"></span></div>
+    <div class="kpi"><span class="label">1-in-10 mild</span><span class="value" id="k-p90"></span></div>
+    <div class="kpi"><span class="label" id="k-sel-label"></span><span class="value" id="k-sel"></span></div>
+  </section>
+
+  <section class="controls">
+    <label>Extra LNG cargoes <input type="range" id="lng" min="-5" max="5" step="1" value="0"><output id="lng-out"></output></label>
+    <label>Replay weather of <select id="year"></select></label>
+    <button id="reset">Reset</button>
+  </section>
+
+  <div id="chart"></div>
+
+  <p class="note">Daily EU storage withdrawal modelled on weather, calendar, storage fullness and LNG send-out, fitted on winters 2017-18 to 2025-26. Each replayed winter's weather is adjusted to today's climate. The band shows weather uncertainty only; in backtests the model over-draws by about 42 TWh on average. One cargo is taken as 1.1 TWh.</p>
+</main>
+<div id="tip" class="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="app.js"></script>
+</body>
+</html>

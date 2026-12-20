@@ -1,0 +1,31 @@
+:root {
+  --bg: #191919; --panel: #202020; --line: #383838; --grid: #2a2a2a;
+  --ink: #efefef; --ink2: #9c9c9c;
+  --blue: #338ced; --orange: #e76624; --aqua: #00a888;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1160px; margin: 0 auto; padding: 28px 32px 40px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+.sub { color: var(--ink2); margin: 0 0 20px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.kpi .label { display: block; color: var(--ink2); font-size: 12px; }
+.kpi .value { display: block; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kpi .twh { color: var(--ink2); font-size: 13px; font-weight: 400; margin-left: 8px; }
+.controls { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; color: var(--ink2); }
+.controls label { display: flex; gap: 10px; align-items: center; }
+.controls output { color: var(--ink); font-variant-numeric: tabular-nums; min-width: 170px; }
+select, button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font: inherit; }
+button { cursor: pointer; }
+input[type=range] { accent-color: var(--blue); width: 180px; }
+#chart svg { width: 100%; height: auto; display: block; }
+.axis text { fill: var(--ink2); font-size: 11px; }
+.axis path, .axis line { stroke: var(--line); }
+.grid line { stroke: var(--grid); }
+.lbl text { fill: var(--ink); font-size: 12px; }
+.lbl text.dim { fill: var(--ink2); }
+.tip { position: fixed; pointer-events: none; background: #262626; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12px; display: none; font-variant-numeric: tabular-nums; min-width: 180px; }
+.tip .row { display: flex; justify-content: space-between; gap: 16px; }
+.tip .k { color: var(--ink2); }
+.note { color: var(--ink2); font-size: 12px; max-width: 900px; margin-top: 12px; }
