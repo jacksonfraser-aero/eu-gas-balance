@@ -15,6 +15,8 @@ rebuild them.
 
 ## Results so far: Baltic LNG shipping signals
 
+![End-March 2027 EU storage forecast](figures/forecast_fan.png)
+
 ** Vessel Identification ** 4483 vessels seen in Danish waters over three winters. A Gaussian mixture on size, draught range, residence time and speed isolates LNG carriers without labels. Audit against MarineTraffic Vessel types: 40 Vessels, 27 true positives, 0 false positives, 0 false negatives, after excluding one FSRU found in out-of-sample checks. Final cargo fleet: 146 vessels.
 
 ** Energy Balance ** Laden carriers entering the Baltic via the Danish straits, with cargo estimated from hull size at 6.6 MWh/m3 (calibrated from ALSI), against ALSI unloading (stock change plus send-out) for PL, LT, and FI:
