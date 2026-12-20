@@ -73,10 +73,9 @@ def simulate(late, beta, level, storage, capacity):
     return pd.Series(out, index=late.index)
 
 
-def normals(w):
-    base = w.loc["1991":"2020"]
+def normals(w, W, years=15):
+    base = w.loc[str(W - years):str(W - 1)]
     return base.groupby([base.index.month, base.index.day])[["hdd", "wind_max_kmh"]].mean()
-
 
 def scenario(late, norm, normal_wx, lng_flat):
     d = late.copy()
@@ -92,7 +91,6 @@ def scenario(late, norm, normal_wx, lng_flat):
 
 
 def backtest(df, w):
-    norm = normals(w)
     winters = sorted(df["winter"].unique())
     rows = []
     for W in winters:
@@ -100,6 +98,7 @@ def backtest(df, w):
         early, late = split(df[df["winter"] == W])
         if len(prior) < 2 or late.empty or late.index.max() < pd.Timestamp(W + 1, 3, 31):
             continue
+        norm = normals(w, W)
         beta = fit(df[df["winter"].isin(prior)])[0]
         level = (early["y"] - design(early) @ beta).mean()
         start = early["storage_twh"].iloc[-1]
@@ -146,6 +145,8 @@ def main():
     print(err.round(1).to_string())
     print("\nMean absolute error (TWh):")
     print(err.abs().mean().round(1).to_string())
+    print("\nMean error (TWh), positive = forecast too high on average:")
+    print(err.mean().round(1).to_string())
     bt.join(err.add_suffix("_err")).round(2).to_csv(OUT)
 
 
