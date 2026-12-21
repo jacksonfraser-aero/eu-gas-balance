@@ -4,12 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EU gas storage outlook</title>
+<meta name="description" content="Forecast of EU gas storage to end-March 2027, with LNG carrier tracking from ship data. The model runs live in the browser.">
+<meta property="og:title" content="EU gas storage outlook, winter 2026-27">
+<meta property="og:description" content="Weather-ensemble forecast of EU gas storage with LNG carrier tracking. By Jackson Fraser.">
+<meta property="og:image" content="https://jacksonfraser-aero.github.io/eu-gas-balance/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 </head>
 <body>
 <main>
-  <h1>EU gas storage outlook, winter 2026-27</h1>
-  <p class="sub" id="asof"></p>
+  <header class="top">
+    <div>
+      <h1>EU gas storage outlook, winter 2026-27</h1>
+      <p class="sub" id="asof"></p>
+    </div>
+    <nav class="links">
+      <span>Jackson Fraser</span>
+      <a href="https://github.com/jacksonfraser-aero/eu-gas-balance">Code</a>
+      <a href="https://github.com/jacksonfraser-aero/eu-gas-balance/blob/main/NOTE.md">Write-up</a>
+      <a href="https://jacksonfraser-aero.github.io">About me</a>
+    </nav>
+  </header>
+  <ul class="story">
+    <li>Europe entered winter low: storage was 72% full on 1 October, the lowest start in data back to 2017, and record LNG has only kept the draw normal.</li>
+    <li id="story-median"></li>
+    <li id="story-lng"></li>
+  </ul>
 
   <section class="kpis">
     <div class="kpi"><span class="label">End-March median</span><span class="value" id="k-med"></span></div>
@@ -27,9 +48,29 @@
   <div id="chart"></div>
 
   <p class="note">Daily EU storage withdrawal modelled on weather, calendar, storage fullness and LNG send-out, fitted on winters 2017-18 to 2025-26. Each replayed winter's weather is adjusted to today's climate. The band shows weather uncertainty only; in backtests the model over-draws by about 42 TWh on average. One cargo is taken as 1.1 TWh.</p>
+
+  <h2>LNG carriers into the Baltic</h2>
+  <p class="sub">146 carriers identified by clustering AIS data. Trails show the last 3 days. Terminal dots swell when ALSI records an unloading.</p>
+  <section class="controls">
+    <label>Winter <select id="winter"></select></label>
+    <button id="play">Play</button>
+    <input type="range" id="time" step="60">
+  </section>
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <h2>How good is the model?</h2>
+  <p class="sub">For each past winter, the model stands on 15 December using only earlier data and forecasts withdrawal to 31 March. Errors are in TWh (11 TWh is about 1 point of storage); positive means the forecast drew too much.</p>
+  <table class="bt" id="bt"></table>
+
+  <footer>Data: GIE AGSI+ and ALSI, Open-Meteo, Danish Maritime Authority AIS. Basemap © CARTO, © OpenStreetMap contributors. Built by Jackson Fraser.</footer>
 </main>
 <div id="tip" class="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="map.js"></script>
 </body>
 </html>

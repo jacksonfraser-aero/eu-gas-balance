@@ -131,6 +131,7 @@ function update() {
   kpi("k-sel", sel[n]);
   document.getElementById("k-sel-label").textContent = `Replay of ${season(yearSel.value)} weather`;
   labels(n, sel[n]);
+  writeUrl();
 }
 
 function hover(ev, node) {
@@ -154,6 +155,31 @@ function hover(ev, node) {
   tip.style.top = ev.clientY + 16 + "px";
 }
 
+function backtestTable() {
+  const rows = D.backtest;
+  const mae = k => d3.mean(rows, r => Math.abs(r[k])).toFixed(0);
+  const sign = v => (v > 0 ? "+" : "") + v;
+  document.getElementById("bt").innerHTML =
+    `<tr><th>Winter</th><th>Actual draw</th><th>Model</th><th>Average of prior winters</th><th>Persistence</th></tr>` +
+    rows.map(r => `<tr><td>${r.winter}</td><td>${r.actual}</td><td class="hl">${sign(r.fair)}</td>` +
+      `<td>${sign(r.prior_avg)}</td><td>${sign(r.persistence)}</td></tr>`).join("") +
+    `<tr class="total"><td>Mean absolute error</td><td></td><td class="hl">${mae("fair")}</td>` +
+    `<td>${mae("prior_avg")}</td><td>${mae("persistence")}</td></tr>`;
+}
+
+function readUrl(years) {
+  const p = new URLSearchParams(location.search);
+  if (p.has("lng")) lngInput.value = Math.max(-5, Math.min(5, Math.round(+p.get("lng") || 0)));
+  if (years.includes(p.get("year"))) yearSel.value = p.get("year");
+}
+
+function writeUrl() {
+  const p = new URLSearchParams();
+  if (+lngInput.value !== 0) p.set("lng", lngInput.value);
+  if (yearSel.value !== defaultYear) p.set("year", yearSel.value);
+  history.replaceState(null, "", p.toString() ? "?" + p : location.pathname);
+}
+
 d3.json("data/model.json").then(data => {
   D = data;
   dates = [parse(D.as_of), ...D.days.map(parse)];
@@ -167,12 +193,20 @@ d3.json("data/model.json").then(data => {
   defaultYear = years.reduce((a, b) => Math.abs(base.paths[b][n] - med) < Math.abs(base.paths[a][n] - med) ? b : a);
   yearSel.innerHTML = years.map(yr => `<option value="${yr}">${season(yr)}</option>`).join("");
   yearSel.value = defaultYear;
+  readUrl(years);
+  const up1 = compute(D.lng + CARGO_TWH / 7).q.p50[n] - med;
+  const rec = Math.min(...Object.values(D.end_march_history));
+  document.getElementById("story-median").textContent =
+    `On median weather, storage ends March at ${pct(med)}, ${med < rec ? "below" : "above"} the lowest end-March since 2018 (${pct(rec)}).`;
+  document.getElementById("story-lng").textContent =
+    `LNG matters as much as weather: each extra cargo a week adds about ${up1.toFixed(1)} points by the end of March.`;
   document.getElementById("asof").textContent =
     `As of ${fmtDate(dates[0])}: ${Math.round(D.storage)} TWh in storage, ${pct(100 * D.storage / D.capacity)} of ` +
     `${Math.round(D.capacity)} TWh. The model runs live in your browser.`;
 
   setup();
   update();
+  backtestTable();
   lngInput.addEventListener("input", update);
   yearSel.addEventListener("change", update);
   document.getElementById("reset").addEventListener("click", () => {

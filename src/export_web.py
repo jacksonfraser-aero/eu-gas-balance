@@ -9,6 +9,7 @@ import forecast as f
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "web" / "data" / "model.json"
+BACKTEST = ROOT / "data" / "processed" / "demand_backtest.csv"
 
 
 def replay(d, wy, lng):
@@ -60,6 +61,11 @@ def main():
                               for y in range(2018, f.W + 1)},
     }
 
+    bt = pd.read_csv(BACKTEST, index_col=0)
+    d["backtest"] = [{"winter": w, "actual": round(r["actual"]), "fair": round(r["fair_err"]),
+                      "prior_avg": round(r["prior_avg_err"]), "persistence": round(r["persistence_err"])}
+                     for w, r in bt.iterrows()]
+
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(d, separators=(",", ":"), allow_nan=False))
 
@@ -67,7 +73,8 @@ def main():
     print(f"Wrote {OUT} ({OUT.stat().st_size / 1024:.0f} KB), as of {d['as_of']}, {len(years)} weather years")
     print(f"Replay check: median end-March {ends.median():.0f} TWh ({100 * ends.median() / d['capacity']:.1f}%), "
           f"P10 {ends.quantile(0.1):.0f}, P90 {ends.quantile(0.9):.0f}")
-    print("forecast.py gave: median 157 TWh (13.9%), P10 40, P90 231")
+    print(f"Backtest rows: {len(d['backtest'])}, model MAE "
+          f"{np.mean([abs(r['fair']) for r in d['backtest']]):.0f} TWh")
 
 
 if __name__ == "__main__":
