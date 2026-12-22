@@ -5,7 +5,7 @@ __pycache__/
 .env
 
 # Data and outputs (large, regenerable, third-party licensed)
-data/
+/data/
 logs/
 
 # OS / editor
