@@ -33,19 +33,52 @@ COUNTRIES = [
 FIELDS = {"gasInStorage": "storage_twh", "injection": "injection_gwh", "withdrawal": "withdrawal_gwh", "workingGasVolume": "capacity_twh"}
 CHECK_DAY, CHECK_TWH = "2026-12-15", 647.26
 
-def fetch(country, start, end, key):
+def get(params, key):
+    for wait in (5, 20, 60, 0):
+        try:
+            r = requests.get(API, params=params, headers={"x-key": key}, timeout=120)
+            if r.status_code != 429 and r.status_code < 500:
+                r.raise_for_status()
+                return r.json()
+            err = f"HTTP {r.status_code}"
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+            err = type(e).__name__
+        if wait:
+            print(f"  {params['country']} {params['from']} page {params['page']}: {err}, "
+                  f"retrying in {wait}s", flush=True)
+            time.sleep(wait)
+    raise RuntimeError(f"{params['country']} {params['from']}: gave up ({err})")
+
+
+def fetch_range(country, a, b, key):
     rows, page = [], 1
     while True:
-        r = requests.get(API, params={"country": country, "from": start, "to": end,
-                                      "page": page, "size": 300},
-                                      headers={"x-key": key}, timeout=60)
-        r.raise_for_status()
-        j = r.json()
+        j = get({"country": country, "from": a, "to": b, "page": page, "size": 300}, key)
         rows.extend(j["data"])
         if page >= int(j.get("last_page", 1)):
             return rows
         page += 1
-        time.sleep(0.3)
+        time.sleep(0.5)
+
+
+def fetch(country, start, end, key):
+    rows = []
+    start, end = pd.Timestamp(start), pd.Timestamp(end)
+    for year in range(start.year, end.year + 1):
+        a = max(start, pd.Timestamp(year, 1, 1))
+        b = min(end, pd.Timestamp(year, 12, 31))
+        expected = (b - a).days + 1
+        for attempt in range(4):
+            chunk = fetch_range(country, a.strftime("%Y-%m-%d"), b.strftime("%Y-%m-%d"), key)
+            got = len({r.get("gasDayStart") for r in chunk})
+            if got >= expected - 3:
+                break
+            print(f"  {country} {year}: {got} of {expected} days, retrying", flush=True)
+            time.sleep(10 * (attempt + 1))
+        else:
+            raise RuntimeError(f"{country} {year}: only {got} of {expected} days after retries")
+        rows.extend(chunk)
+    return rows
 
 def tidy(rows):
     df = pd.DataFrame(rows)

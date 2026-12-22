@@ -10,6 +10,7 @@ import forecast as f
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "web" / "data" / "model.json"
 BACKTEST = ROOT / "data" / "processed" / "demand_backtest.csv"
+LOG = ROOT / "web" / "data" / "forecast_log.csv"
 
 
 def replay(d, wy, lng):
@@ -75,6 +76,19 @@ def main():
           f"P10 {ends.quantile(0.1):.0f}, P90 {ends.quantile(0.9):.0f}")
     print(f"Backtest rows: {len(d['backtest'])}, model MAE "
           f"{np.mean([abs(r['fair']) for r in d['backtest']]):.0f} TWh")
+    row = pd.DataFrame([{
+        "run_date": str(pd.Timestamp.today().date()),
+        "as_of": d["as_of"],
+        "storage_pct": round(100 * d["storage"] / d["capacity"], 2),
+        "median_pct": round(100 * ends.median() / d["capacity"], 2),
+        "p10_pct": round(100 * ends.quantile(0.1) / d["capacity"], 2),
+        "p90_pct": round(100 * ends.quantile(0.9) / d["capacity"], 2),
+        "lng_twh_d": round(d["lng"], 2),
+    }])
+    log = pd.concat([pd.read_csv(LOG), row]) if LOG.exists() else row
+    log = log.drop_duplicates("as_of", keep="last")
+    log.to_csv(LOG, index=False)
+    print(f"Forecast log: {len(log)} entries, latest {row['as_of'].iloc[0]} median {row['median_pct'].iloc[0]}%")
 
 
 if __name__ == "__main__":

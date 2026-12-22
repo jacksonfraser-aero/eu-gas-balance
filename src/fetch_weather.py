@@ -80,7 +80,17 @@ def main():
             path = RAW / f"{c}_{name}.csv"
             if path.exists():
                 df = pd.read_csv(path, parse_dates=["day"])
-                source = "cached"
+                last = df["day"].max()
+                if last < end:
+                    since = (last - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
+                    new = fetch(lat, lon, since, end.strftime("%Y-%m-%d"))
+                    df = pd.concat([df, new], ignore_index=True).drop_duplicates("day", keep="last")
+                    df = df.sort_values("day")
+                    df.to_csv(path, index=False)
+                    source = f"updated to {end.date()}"
+                    time.sleep(2)
+                else:
+                    source = "cached"
             else:
                 df = fetch(lat, lon, START, end.strftime("%Y-%m-%d"))
                 df.to_csv(path, index=False)
@@ -107,7 +117,7 @@ def main():
     print(f"\nHDD 1 Oct to {end.date()}: {this:.0f} vs 1991-2020 mean {normal.mean():.0f} "
           f"({100 * (this / normal.mean() - 1):+.0f}%), "
           f"colder than {int((normal < this).sum())} of 30 years")
-
+          
 
 if __name__ == "__main__":
     main()

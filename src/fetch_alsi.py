@@ -30,22 +30,35 @@ def get(params, key):
     raise RuntimeError(f"{params['country']} {params['from']}: gave up ({err})")
 
 
+def fetch_range(country, a, b, key):
+    rows, page = [], 1
+    while True:
+        j = get({"country": country, "from": a, "to": b, "page": page, "size": 300}, key)
+        rows.extend(j["data"])
+        if page >= int(j.get("last_page", 1)):
+            return rows
+        page += 1
+        time.sleep(0.5)
+
+
 def fetch(country, start, end, key):
     rows = []
     start, end = pd.Timestamp(start), pd.Timestamp(end)
     for year in range(start.year, end.year + 1):
-        a = max(start, pd.Timestamp(year, 1, 1)).strftime("%Y-%m-%d")
-        b = min(end, pd.Timestamp(year, 12, 31)).strftime("%Y-%m-%d")
-        page = 1
-        while True:
-            j = get({"country": country, "from": a, "to": b, "page": page, "size": 300}, key)
-            rows.extend(j["data"])
-            if page >= int(j.get("last_page", 1)):
+        a = max(start, pd.Timestamp(year, 1, 1))
+        b = min(end, pd.Timestamp(year, 12, 31))
+        expected = (b - a).days + 1
+        for attempt in range(4):
+            chunk = fetch_range(country, a.strftime("%Y-%m-%d"), b.strftime("%Y-%m-%d"), key)
+            got = len({r.get("gasDayStart") for r in chunk})
+            if got >= expected - 3:
                 break
-            page += 1
-            time.sleep(0.5)
+            print(f"  {country} {year}: {got} of {expected} days, retrying", flush=True)
+            time.sleep(10 * (attempt + 1))
+        else:
+            raise RuntimeError(f"{country} {year}: only {got} of {expected} days after retries")
+        rows.extend(chunk)
     return rows
-
 
 def tidy(rows):
     df = pd.json_normalize(rows)
