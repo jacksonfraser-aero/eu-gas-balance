@@ -2,6 +2,8 @@
 
 ![End-March 2027 EU storage forecast](figures/forecast_fan.png)
 
+On 16 December 2026, EU gas storage held 640 TWh (56.5% full), the lowest mid-December level since at least 2017. Replaying 35 winters of weather, adjusted to today's climate, my model puts end-of-March storage at a median of **14.4%** (1-in-10 cold: 4.2%, 1-in-10 mild: 21.1%), below the previous low of 18.3% in 2018 in most weather years. The model over-draws by about 51 TWh on average in backtests; allowing for that, the median is about 19%, around the 2018 low. The [live dashboard](https://jacksonfraser-aero.github.io/eu-gas-balance/) updates as new data arrives.
+
 EU gas storage stood at 650 TWh (57.4% full) on 13 December 2026, the lowest mid-December level since at least 2017. Replaying 35 winters of weather, adjusted to today's climate, my model puts end-of-March storage at a median of **13.9%** (1-in-10 cold: 3.5%, 1-in-10 mild: 20.4%), below the previous low of 18.7% in 2018 in most weather years. Allowing for the model's backtest bias, the median is more likely 17 to 18%: still a record low.
 
 The full write-up is in [NOTE.md](NOTE.md).
@@ -9,23 +11,23 @@ The full write-up is in [NOTE.md](NOTE.md).
 ## Results
 
 ### Why storage is low
-| | 1 Oct | 13 Dec | Drawn down |
+| | 1 Oct | 16 Dec | Drawn down |
 |---|---|---|---|
-| 2024 | 94.3% | 78.8% | 15.5 pp |
-| 2025 | 82.6% | 70.0% | 12.5 pp |
-| **2026** | **72.0%** | **57.4%** | **14.6 pp** |
+| 2024 | 94.3% | 77.5% | 16.8 pp |
+| 2025 | 82.6% | 68.6% | 14.0 pp |
+| **2026** | **72.0%** | **56.5%** | **15.5 pp** |
 
-Europe started this winter low rather than drawing down unusually fast. Weather since 1 October has been 13% colder than the 2017-25 average (by heating degree days), and record LNG send-out of 4.37 TWh/d absorbed the extra demand.
+Europe started this winter lower than any year since 2017 rather than drawing down unusually fast. Weather from 1 October to 16 December was 11% colder than the 2017-25 average (by heating degree days), the second coldest start since 2017, and record LNG send-out absorbed the extra demand.
 
 ### What drives withdrawal
-Daily EU net withdrawal (TWh/d), regressed on weather, calendar, storage fullness and LNG over winters 2017-18 to 2025-26 (R² 0.90):
+Daily EU net withdrawal (TWh/d), regressed on weather, calendar, storage fullness and LNG over winters 2017-18 to 2025-26 (R² 0.91):
 
 | Driver | Effect |
 |---|---|
-| Heating degree day (today + yesterday) | +0.63 TWh/d per HDD |
+| Heating degree day (today + yesterday) | +0.65 TWh/d per HDD |
 | LNG send-out | -0.72 TWh/d per TWh/d |
 | Storage fullness | +0.03 TWh/d per percentage point |
-| Weekend / Christmas holiday | -1.6 / -2.1 TWh/d |
+| Weekend / Christmas holiday | -1.7 / -2.1 TWh/d |
 
 The LNG coefficient is close to -1, which is what the gas balance says it should be: each extra unit of LNG displaces most of a unit of storage withdrawal. It comes out below 1 in size because LNG arrives when it is cold and prices are high.
 
@@ -34,17 +36,17 @@ Backtest on seven winters (2019-20 to 2025-26). Each winter the model is trained
 
 | Method | Knows about 16 Dec to 31 Mar | Mean absolute error | Mean error |
 |---|---|---|---|
-| **Model, fair** | **nothing (normal weather, LNG held flat)** | **60 TWh** | **+42** |
-| Model, LNG known | actual LNG | 52 TWh | +37 |
-| Model, weather known | actual weather | 73 TWh | -18 |
-| Model, perfect | actual weather and LNG | 44 TWh | -23 |
-| Average of prior winters | nothing | 94 TWh | +10 |
+| **Model, fair** | **nothing (normal weather, LNG held flat)** | **65 TWh** | **+51** |
+| Model, LNG known | actual LNG | 55 TWh | +46 |
+| Model, weather known | actual weather | 72 TWh | -11 |
+| Model, perfect | actual weather and LNG | 42 TWh | -16 |
+| Average of prior winters | nothing | 90 TWh | +16 |
 | Persistence (early-winter rate) | nothing | 106 TWh | -81 |
 
-The fair model beats both naive benchmarks by a third or more. Its biggest misses were 2019-20, when November to mid-December was a poor guide to the rest of the winter, and 2021-22, when LNG jumped from 2.4 to 3.2 TWh/d after mid-December and record prices cut demand.
+The fair model beats averaging previous winters by about 28% and persistence by about 39%. Its biggest misses were 2019-20, when November to mid-December was a poor guide to the rest of the winter, and 2021-22, when LNG jumped from 2.4 to 3.3 TWh/d after mid-December and record prices cut demand.
 
 ### LNG matters as much as weather
-Holding the weather at its median, LNG send-out 0.5 TWh/d higher or lower (about 3 cargoes a week) moves end-March storage by ±35 TWh, about 3 points: roughly half the gap between median and 1-in-10 cold weather.
+Holding the weather at its median, LNG send-out 0.5 TWh/d higher or lower (about 3 cargoes a week) moves end-March storage by ±34 TWh, about 3 points: roughly half the gap between median and 1-in-10 cold weather.
 
 ## Shipping module: tracking LNG cargoes from AIS
 
@@ -69,6 +71,7 @@ LNG is the input that moves the forecast most, and terminal data only reports a 
 - **Winter-specific levels.** European supply changed completely in 2022. Giving each winter its own level lets the weather effect be estimated across regimes; the levels themselves trace the loss of pipeline supply.
 - **Fair backtest.** The headline test uses only what was known on 15 December: normal weather and LNG held flat. The perfect-information version is reported separately as a ceiling, not a result.
 - **Trend-adjusted weather normals, and no further tuning.** All seven test winters were milder than their 15-year normals. A warming trend (-0.56 HDD/day per decade, fitted on earlier winters only) explains about a third of that; the rest is luck, and I did not tune to a seven-winter sample.
+- **Validating the data, not just the code.** A refresh that moved the backtest led me to silent gaps in the API responses. I added per-year completeness checks rather than trusting a successful response, and reran everything on the complete data.
 
 ## Limitations
 - The forecast band shows weather uncertainty only. Model error (44 TWh even with perfect information) and LNG uncertainty come on top.
@@ -90,7 +93,7 @@ LNG is the input that moves the forecast most, and terminal data only reports a 
 | [Open-Meteo archive](https://open-meteo.com) | Daily temperature and wind, 15 cities weighted by storage capacity, from 1991 |
 | [Danish Maritime Authority AIS](http://aisdata.ais.dk) | Ship positions in Danish waters |
 
-Data quality notes: the summed AGSI series is within 0.7% of GIE's published EU total; a handful of reporting glitches in spring 2019 are avoided by modelling reported flows rather than stock changes; short gaps in ALSI send-out are filled forward and longer ones interpolated.
+Data quality: GIE's APIs sometimes return a successful response with whole years or pages missing. My first download lost data this way, which I only found when a routine refresh moved the backtest. The loaders now request one year at a time, check that every year is complete and retry until it is. The summed AGSI series is within 0.7% of GIE's published EU total, and daily storage changes match reported flows with a correlation of 0.98. Short gaps in ALSI send-out are filled forward and longer ones interpolated.
 
 ## Repository
 | Path | What it does |

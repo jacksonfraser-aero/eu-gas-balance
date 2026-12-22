@@ -9,6 +9,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 PATHS = ROOT / "data" / "processed" / "forecast_paths.csv"
 STORAGE = ROOT / "data" / "processed" / "eu_storage_daily.csv"
+BACKTEST = ROOT / "data" / "processed" / "demand_backtest.csv"
 OUT = ROOT / "figures" / "forecast_fan.png"
 BLUE, BAND, ORANGE, GREY, INK, INK2 = "#257de0", "#b6d5f8", "#f47230", "#9c9c9c", "#191919", "#666666"
 
@@ -19,6 +20,7 @@ def label(ax, x, y, text, color):
 
 
 def main():
+    bias = pd.read_csv(BACKTEST)["fair_err"].mean()
     paths = pd.read_csv(PATHS, index_col=0, parse_dates=True)
     s = pd.read_csv(STORAGE, index_col=0, parse_dates=True)
     start = paths.index[0] - pd.Timedelta(days=1)
@@ -64,8 +66,8 @@ def main():
     fig.text(0.06, 0.915, "Band: 1-in-10 cold to 1-in-10 mild. LNG send-out held at this winter's average.",
              fontsize=10, color=INK2)
     fig.text(0.06, 0.02, "Daily withdrawal model (HDD, wind, calendar, storage fullness, LNG), fitted on winters "
-            "2017-18 to 2025-26. Historical weather trend-adjusted to today's climate.\n"
-             "Band shows weather uncertainty only. Backtest: forecast draws about 42 TWh too much on average.\n"
+             f"2017-18 to {start.year - 1}-{str(start.year)[2:]}. Historical weather trend-adjusted to today's climate.\n"
+             f"Band shows weather uncertainty only. Backtest: forecast draws about {bias:.0f} TWh too much on average.\n"
              "LNG of 0.5 TWh/d more or less (about 3 cargoes a week) moves the end point by about 3 points.",
              fontsize=7.5, color=INK2)
     fig.subplots_adjust(left=0.08, right=0.97, top=0.87, bottom=0.16)

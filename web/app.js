@@ -207,6 +207,7 @@ d3.json("data/model.json").then(data => {
   setup();
   update();
   backtestTable();
+  document.getElementById("bias").textContent = Math.round(d3.mean(D.backtest, r => r.fair));
   lngInput.addEventListener("input", update);
   yearSel.addEventListener("change", update);
   document.getElementById("reset").addEventListener("click", () => {
