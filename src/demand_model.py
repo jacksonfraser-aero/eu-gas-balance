@@ -1,23 +1,22 @@
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
-ROOT = Path(__file__).resolve().parents[1]
-STORAGE = ROOT / "data" / "processed" / "eu_storage_daily.csv"
-WEATHER = ROOT / "data" / "processed" / "weather_eu_daily.csv"
-ALSI = ROOT / "data" / "raw" / "alsi"
-OUT = ROOT / "data" / "processed" / "demand_backtest.csv"
-FIRST_WINTER = 2017
+from regions import EUROPE, from_args, month_day
+
+STORAGE = EUROPE.storage
+WEATHER = EUROPE.weather
 FEATURES = ["hdd", "hdd_prev", "wind", "weekend", "holiday", "full_pct", "lng"]
-MONTHS = [12, 1, 2, 3]
 METHODS = ["perfect", "wx_known", "lng_known", "fair", "prior_avg", "persistence"]
 
 
-def lng_daily():
+def storage_path(*, region=EUROPE):
+    return STORAGE if region is EUROPE else region.storage
+
+
+def lng_daily(*, region=EUROPE):
     parts = {}
-    for f in sorted(ALSI.glob("*.csv")):
+    for f in sorted(region.lng_dir.glob("*.csv")):
         s = pd.read_csv(f, parse_dates=["day"]).groupby("day")["sendout_gwh"].sum()
         parts[f.stem] = s
         t = pd.DataFrame(parts)
@@ -25,32 +24,35 @@ def lng_daily():
         t = t.ffill(limit=3).interpolate(limit_area="inside").fillna(0)
     return t.sum(axis=1) / 1000
 
-def load():
-    s = pd.read_csv(STORAGE, index_col=0, parse_dates=True)
-    w = pd.read_csv(WEATHER, index_col=0, parse_dates=True)
-    df = s[["storage_twh", "capacity_twh", "net_withdrawal_gwh"]].join(w, how="inner")
-    df["lng"] = lng_daily().reindex(df.index)
+def load(*, region=EUROPE):
+    s = pd.read_csv(storage_path(region=region), index_col=0, parse_dates=True)
+    w = pd.read_csv(WEATHER if region is EUROPE else region.weather, index_col=0, parse_dates=True)
+    s = s[["storage_twh", region.capacity_column, "net_withdrawal_gwh"]]
+    df = s.rename(columns={region.capacity_column: "capacity_twh"}).join(w, how="inner")
+    lng = lng_daily() if region is EUROPE else lng_daily(region=region)
+    df["lng"] = lng.reindex(df.index)
     df["y"] = df["net_withdrawal_gwh"] / 1000
     df["full_pct"] = (100 * df["storage_twh"] / df["capacity_twh"]).shift(1)
     df["hdd_prev"] = df["hdd"].shift(1)
     df["wind"] = df["wind_max_kmh"]
     df["weekend"] = (df.index.day_of_week>= 5).astype(float)
     md = df.index.month * 100 + df.index.day
-    df["holiday"] = ((md >= 1224) | (md <= 101)).astype(float)
+    df["holiday"] = ((md >= month_day(region.holidays[0])) | (md <= month_day(region.holidays[1]))).astype(float)
     df["winter"] = np.where(df.index.month >= 7, df.index.year, df.index.year - 1)
-    keep = df.index.month.isin([11, 12, 1, 2, 3]) & (df["winter"] >= FIRST_WINTER)
+    in_winter = (md >= month_day(region.winter_start)) | (md <= month_day(region.winter_end))
+    keep = in_winter & (df["winter"] >= region.first_winter)
     return df[keep].dropna(subset=FEATURES + ["y"]), w
 
 
-def design(d):
+def design(d, *, region=EUROPE):
     X = d[FEATURES].copy()
-    for m in MONTHS:
+    for m in region.month_effects:
         X[f"m{m}"] = (d.index.month == m).astype(float)
     return X
 
 
-def fit(train):
-    X = design(train)
+def fit(train, *, region=EUROPE):
+    X = design(train, region=region)
     Z = pd.concat([X, pd.get_dummies(train["winter"], prefix="w", dtype=float)], axis=1)
     reg = LinearRegression(fit_intercept=False).fit(Z, train["y"])
     coef = pd.Series(reg.coef_, index=Z.columns)
@@ -58,32 +60,33 @@ def fit(train):
     return coef[X.columns], coef.drop(X.columns), reg.score(Z, train["y"]), resid.std()
 
 
-def split(d):
-    early = (d.index.month == 11) | ((d.index.month == 12) & (d.index.day <= 15))
+def split(d, *, region=EUROPE):
+    md = d.index.month * 100 + d.index.day
+    early = (md >= month_day(region.winter_start)) & (md <= month_day(region.early_end))
     return d[early], d[~early]
 
 
-def simulate(late, beta, level, storage, capacity):
+def simulate(late, beta, level, storage, capacity, *, region=EUROPE):
     out = []
-    for _, row in design(late).iterrows():
+    for _, row in design(late, region=region).iterrows():
         row["full_pct"] = 100 * storage / capacity
         y = float(row @ beta) + level
         storage -= y
         out.append(y)
     return pd.Series(out, index=late.index)
 
-def winter_trend(w, W):
+def winter_trend(w, W, *, region=EUROPE):
     s = w.loc[:f"{W}-06-30"]
-    s = s[s.index.month.isin([12, 1, 2, 3])]
+    s = s[s.index.month.isin(region.month_effects)]
     winter = s.index.year - (s.index.month < 7)
     h = s["hdd"].groupby(winter).mean()
-    h = h[(h.index >= 1991) & (h.index < W)]
+    h = h[(h.index >= region.first_weather_year) & (h.index < W)]
     return np.polyfit(h.index, h.values, 1)[0]
 
-def normals(w, W, years=15):
+def normals(w, W, years=15, *, region=EUROPE):
     base = w.loc[str(W - years):str(W - 1)]
     n = base.groupby([base.index.month, base.index.day])[["hdd", "wind_max_kmh"]].mean()
-    n["hdd"] = (n["hdd"] + winter_trend(w, W) * (years / 2 + 1)).clip(lower=0)
+    n["hdd"] = (n["hdd"] + winter_trend(w, W, region=region) * (years / 2 + 1)).clip(lower=0)
     return n
 
 def scenario(late, norm, normal_wx, lng_flat):
@@ -99,25 +102,25 @@ def scenario(late, norm, normal_wx, lng_flat):
 
 
 
-def backtest(df, w):
+def backtest(df, w, *, region=EUROPE):
     winters = sorted(df["winter"].unique())
     rows = []
     for W in winters:
         prior = [v for v in winters if v < W]
-        early, late = split(df[df["winter"] == W])
-        if len(prior) < 2 or late.empty or late.index.max() < pd.Timestamp(W + 1, 3, 31):
+        early, late = split(df[df["winter"] == W], region=region)
+        if len(prior) < 2 or late.empty or late.index.max() < pd.Timestamp(W + 1, *region.winter_end):
             continue
-        norm = normals(w, W)
-        beta = fit(df[df["winter"].isin(prior)])[0]
-        level = (early["y"] - design(early) @ beta).mean()
+        norm = normals(w, W, region=region)
+        beta = fit(df[df["winter"].isin(prior)], region=region)[0]
+        level = (early["y"] - design(early, region=region) @ beta).mean()
         start = early["storage_twh"].iloc[-1]
         cap = late["capacity_twh"].iloc[0]
         flat = early["lng"].mean()
 
         def run(normal_wx, lng_flat):
             d = scenario(late, norm, normal_wx, lng_flat)
-            return simulate(d, beta, level, start, cap).sum()
-        prior_draws = [split(df[df["winter"] == v])[1]["y"].sum() for v in prior[-5:]]
+            return simulate(d, beta, level, start, cap, region=region).sum()
+        prior_draws = [split(df[df["winter"] == v], region=region)[1]["y"].sum() for v in prior[-5:]]
         rows.append({
             "winter": f"{W}-{str(W + 1)[2:]}",
             "actual": late["y"].sum(),
@@ -133,22 +136,26 @@ def backtest(df, w):
     return pd.DataFrame(rows).set_index("winter")
 
 
-def main():
-    df, w = load()
+def main(region=EUROPE):
+    df, w = load(region=region)
     print(f"{len(df)} winter days, winters {df['winter'].min()} to {df['winter'].max()}")
 
-    beta, levels, r2, sd = fit(df)
+    beta, levels, r2, sd = fit(df, region=region)
     print(f"\nAll winters: R2 {r2:.3f}, residual std {sd:.3f} TWh/d")
     print("\nCoefficients (TWh/d per unit):")
     print(beta.round(4).to_string())
     print("\nWinter levels (TWh/d):")
     print(levels.round(2).to_string())
 
-    bt = backtest(df, w)
+    bt = backtest(df, w, region=region)
+    early_from, early_to, late_to = [pd.Timestamp(2001, *md) for md in
+                                     (region.winter_start, region.early_end, region.winter_end)]
+    late_from = early_to + pd.Timedelta(days=1)
     err = bt[METHODS].sub(bt["actual"], axis=0)
-    print("\nLNG send-out, TWh/d (1 Nov to 15 Dec vs 16 Dec to 31 Mar):")
+    print(f"\nLNG send-out, TWh/d ({early_from:%-d %b} to {early_to:%-d %b} vs "
+          f"{late_from:%-d %b} to {late_to:%-d %b}):")
     print(bt[["lng_early", "lng_late"]].round(2).to_string())
-    print("\nWithdrawal 16 Dec to 31 Mar (TWh):")
+    print(f"\nWithdrawal {late_from:%-d %b} to {late_to:%-d %b} (TWh):")
     print(bt[["actual"] + METHODS].round(1).to_string())
     print("\nError (TWh), positive = forecast too high:")
     print(err.round(1).to_string())
@@ -156,8 +163,8 @@ def main():
     print(err.abs().mean().round(1).to_string())
     print("\nMean error (TWh), positive = forecast too high on average:")
     print(err.mean().round(1).to_string())
-    bt.join(err.add_suffix("_err")).round(2).to_csv(OUT)
+    bt.join(err.add_suffix("_err")).round(2).to_csv(region.backtest)
 
 
 if __name__ == "__main__":
-    main()
+    main(from_args())
