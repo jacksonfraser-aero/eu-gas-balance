@@ -20,6 +20,7 @@ SERIES = {
     "NW2_EPG0_SWO_R35_BCF": "pacific"}
 TOTAL = "lower48"
 TOL_BCF = 3.0
+MAX_AGE_DAYS = 16
 PAGE = 5000
 HEAT_BTU_PER_CF = 1037
 WH_PER_BTU = 0.29307107
@@ -35,19 +36,25 @@ def params(start=START, end=None, offset=0):
     return p
 
 def get(params, key):
+    off = params["offset"]
     for wait in (5, 20, 60, 0):
+        status = None
         try:
             r = requests.get(API, params={**params, "api_key": key}, timeout=120)
-            if r.status_code != 429 and r.status_code < 500:
+            status = r.status_code
+            if status != 429 and status < 500:
                 r.raise_for_status()
                 return r.json()
-            err = f"HTTP {r.status_code}"
+            err = f"HTTP {status}"
         except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
             err = type(e).__name__
+        except requests.exceptions.RequestException:
+            raise RuntimeError(f"EIA offset {off}: request failed"
+                               + (f" (HTTP {status})" if status else "")) from None
         if wait:
-            print(f"  EIA offset {params['offset']}: {err}, retrying in {wait}s", flush=True)
+            print(f"  EIA offset {off}: {err}, retrying in {wait}s", flush=True)
             time.sleep(wait)
-    raise RuntimeError(f"EIA offset {params['offset']}: gave up ({err})")
+    raise RuntimeError(f"EIA offset {off}: gave up ({err})")
 
 
 def fetch(key, start=START):
@@ -77,7 +84,11 @@ def process(raw):
     df["net_withdrawal_twh"] = df["net_withdrawal_bcf"] * TWH_PER_BCF
     return df.sort_values(["week_ending", "region"]).reset_index(drop=True)[COLUMNS]
 
-def validate(df):
+def first_week(start):
+    s = pd.Timestamp(start)
+    return s + pd.Timedelta(days=(4 - s.day_of_week) % 7)
+
+def validate(df, start=START, today=None):
     dup = df[df.duplicated(["week_ending", "region"], keep=False)]
     if len(dup):
         raise ValueError(f"duplicate weeks: {sorted(dup['week_ending'].dt.date.unique())}")
@@ -92,6 +103,11 @@ def validate(df):
     expected = pd.date_range(weeks.iloc[0], weeks.iloc[-1], freq="7D")
     if len(weeks) != len(expected) or (weeks.values != expected.values).any():
         raise ValueError(f"missing weeks: {list(expected.difference(weeks).date)[:10]}")
+    if weeks.iloc[0] != first_week(start):
+        raise ValueError(f"starts late: first week {weeks.iloc[0].date()}, expected {first_week(start).date()}")
+    if today is not None and (pd.Timestamp(today) - weeks.iloc[-1]).days > MAX_AGE_DAYS:
+        raise ValueError(f"stale: latest week {weeks.iloc[-1].date()} is more than {MAX_AGE_DAYS} days "
+                         f"before {pd.Timestamp(today).date()}")
     wide = df.pivot(index="week_ending", columns="region", values="storage_bcf")
     gap = wide.drop(columns=TOTAL).sum(axis=1) - wide[TOTAL]
     off = gap[gap.abs() > TOL_BCF]
@@ -105,11 +121,14 @@ def main():
         sys.exit("Please set the EIA_KEY environment variable.")
     raw = tidy(fetch(key))
     df = process(raw)
-    validate(df)
-    RAW.parent.mkdir(parents=True, exist_ok=True)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    raw.to_csv(RAW, index=False)
-    df.to_csv(OUT, index=False)
+    validate(df, START, pd.Timestamp.today().normalize())
+    tmp = {}
+    for data, path in ((raw, RAW), (df, OUT)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp[path] = path.with_name(path.name + ".tmp")
+        data.to_csv(tmp[path], index=False)
+    for path, t in tmp.items():
+        os.replace(t, path)
     print(f"{df['week_ending'].nunique()} weeks x {df['region'].nunique()} regions, "
           f"{df['week_ending'].min().date()} to {df['week_ending'].max().date()}")
     last = df[(df["region"] == TOTAL)].iloc[-1]
