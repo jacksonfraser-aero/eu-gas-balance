@@ -18,6 +18,7 @@ UNIT = "MMCF"
 MAX_AGE_MONTHS = 6
 MAX_BCF_PER_DAY = 30
 PAGE = 5000
+MMCF_PER_BCF = 1000
 COLUMNS = ["month", "exports_mmcf", "exports_bcf", "bcf_per_day", "twh_per_day"]
 
 def params(start=START):
