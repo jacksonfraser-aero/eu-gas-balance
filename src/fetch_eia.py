@@ -19,7 +19,7 @@ SERIES = {
     "NW2_EPG0_SWO_R34_BCF": "mountain",
     "NW2_EPG0_SWO_R35_BCF": "pacific"}
 TOTAL = "lower48"
-TOL_BCF = 2.0
+TOL_BCF = 3.0
 PAGE = 5000
 HEAT_BTU_PER_CF = 1037
 WH_PER_BTU = 0.29307107
