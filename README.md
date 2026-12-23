@@ -4,7 +4,6 @@
 
 On 16 December 2026, EU gas storage held 640 TWh (56.5% full), the lowest mid-December level since at least 2017. Replaying 35 winters of weather, adjusted to today's climate, my model puts end-of-March storage at a median of **14.4%** (1-in-10 cold: 4.2%, 1-in-10 mild: 21.1%), below the previous low of 18.3% in 2018 in most weather years. The model over-draws by about 51 TWh on average in backtests; allowing for that, the median is about 19%, around the 2018 low. The [live dashboard](https://jacksonfraser-aero.github.io/eu-gas-balance/) updates as new data arrives.
 
-EU gas storage stood at 650 TWh (57.4% full) on 13 December 2026, the lowest mid-December level since at least 2017. Replaying 35 winters of weather, adjusted to today's climate, my model puts end-of-March storage at a median of **13.9%** (1-in-10 cold: 3.5%, 1-in-10 mild: 20.4%), below the previous low of 18.7% in 2018 in most weather years. Allowing for the model's backtest bias, the median is more likely 17 to 18%: still a record low.
 
 The full write-up is in [NOTE.md](NOTE.md).
 
