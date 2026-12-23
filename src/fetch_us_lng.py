@@ -58,7 +58,7 @@ def process(raw):
         raise ValueError(f"unexpected series or unit: {sorted(found, key=str)}")
     df = pd.DataFrame({"month": pd.to_datetime(raw["period"], format="%Y-%m"),
                        "exports_mmcf": pd.to_numeric(raw["value"], errors="coerce")})
-    df["exports_bcf"] = df["exports_mmcf"] / 1000
+    df["exports_bcf"] = df["exports_mmcf"] / MMCF_PER_BCF
     df["bcf_per_day"] = df["exports_bcf"] / df["month"].dt.days_in_month
     df["twh_per_day"] = df["bcf_per_day"] * TWH_PER_BCF
     return df.sort_values("month").reset_index(drop=True)[COLUMNS]
