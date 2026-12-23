@@ -86,9 +86,9 @@ def test_validate_starts_late():
 def test_validate_stale():
     df = synthetic()
     last = df["week_ending"].max()
-    e.validate(df, SYN_START, last + pd.Timedelta(days=13))
+    e.validate(df, SYN_START, last + pd.Timedelta(days=16))
     with pytest.raises(ValueError, match="stale"):
-        e.validate(df, SYN_START, last + pd.Timedelta(days=14))
+        e.validate(df, SYN_START, last + pd.Timedelta(days=17))
 
 def test_http_error_hides_key(monkeypatch):
     secret = "SECRETKEY123"
