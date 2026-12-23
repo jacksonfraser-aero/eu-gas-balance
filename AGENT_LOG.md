@@ -2,7 +2,7 @@
 
 How AI agents were used on eu-gas-balance, and what went wrong. Agents work from written briefs in their own git worktrees and branch, they cannot edit existing tests and never commit. I personally review, commit and merge everything. A read-only reviewer subagent (Read, Grep, Glob) checks each pull request for lookahead bias, unit errors, double counting and train/test leakage.
 
-## T3L EIA weekly US storage loader (PR #1, 23 Dec 2026)
+## T3: EIA weekly US storage loader (PR #1, 23 Dec 2026)
 
 **AGENT:** eia-loader, worktree 'egb-eia', branch 'agent/eia-loader', brief 'brief/T3-eia-loader.md'.
 
@@ -26,3 +26,25 @@ How AI agents were used on eu-gas-balance, and what went wrong. Agents work from
 | My mistake: merged with a failing test. My staleness test edit used the wrong values, and I did not rerun the suite on the final commit. | pytest on main after merging | Fixed in `0074d4c`. Added a GitHub Actions workflow running the tests on every push and pull request (`f46b4be`). |
 
 **Deferred to the US model (T5):** EIA publishes weekly the following Thursday, so a backtest may only use weeks released by its as-of date. Fit in Bcf, since one heat content is applied to all years. The total and the regions share a column, so always a filter on region. Net witdrawal is empy for the first week.
+
+## T2 and T3b in parallel: region refactor (PR #3) and US LNG exports (PR #2), 23 Dec 2026
+
+**Set-up:** two agents at once, each in its own worktree and branch, with no files in common. Briefs committed before the worktrees were created, and checked to be in both. Each agent planned first; I read both plans before approving either. The reviewer was given each pull request's description, and required to show evidence for anything it called clean.
+
+**T2 (refactor agent):** moved Europe-specific settings into `src/regions.py`, with region as a keyword-only argument defaulting to Europe, so every name the Europe regression test uses still works. It compared every output before and after, not just the one file the brief named, and ran a made-up second region through all four scripts.
+
+**T3b (lng-exports agent):** loader for EIA series N9133US2 (monthly LNG exports, MMcf), with row count, unit and series checks beyond the brief. It found that the pre-2016 series is largely re-exports.
+
+| Problem | Caught by | Decision |
+|---|---|---|
+| T2's equivalence check used the test fixture's LNG data, because the ALSI files weren't in its worktree. | The agent, in its summary | I ran the four model scripts on real data in main and in the branch: identical apart from folder names in two log lines. |
+| T3b's plan offered to duplicate 20 lines of request code, or have me change `fetch_eia.py` mid-task. | The agent | Duplicated, so the branch didn't depend on a change made to main after it was created. Merging the two is a follow-up. |
+| The reviewer found the planted lookahead: weather weights use today's storage capacities across all of history (`fetch_weather.py:59`). | Reviewer, unprompted | Real. Fix after the call: weights from capacities as at each date, with the baseline regenerated deliberately. |
+| The reviewer found a second lookahead nobody had spotted: LNG gaps are interpolated towards the next value, after the gap. | Reviewer | Real and small. Same post-call fix. |
+| My pull request said US LNG exports measure feedgas, and that pre-2016 exports were mostly re-exports. Exports understate feedgas, and Alaskan cargoes were also exported. | Reviewer | Corrected the description. The T5 model starts the LNG effect in 2016. |
+| An unnamed MMcf to Bcf factor. | Reviewer | Named it. |
+| My mistake: committed that edit before defining the constant, and without running pytest. | GitHub Actions failed on the pull request (`cfd42f3`) | Fixed in `b982659` before merging. Unlike PR #1, CI caught it before main. |
+
+**Reviewer, compared with PR #1:** every finding had a file and line, unchecked claims were labelled as such, and documented decisions were not treated as blockers. It still gave two figures from memory, but marked them as unchecked.
+
+**For T4:** `fetch_weather.py` should read its settings, including `capacity_dir`, from `regions.py`. Turn `holidays` into an explicit start and end (US holidays would break the current form). Split `month_effects` into the month dummies and the trend months.
