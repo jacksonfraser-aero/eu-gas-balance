@@ -1,0 +1,61 @@
+{
+ "response": {
+  "total": "4",
+  "dateFormat": "YYYY-MM",
+  "frequency": "monthly",
+  "data": [
+   {
+    "period": "2023-12",
+    "duoarea": "NUS-Z00",
+    "area-name": "U.S.",
+    "product": "EPG0",
+    "product-name": "Natural Gas",
+    "process": "ENG",
+    "process-name": "Liquefied Natural Gas Exports",
+    "series": "N9133US2",
+    "series-description": "Liquefied U.S. Natural Gas Exports (MMcf)",
+    "value": "422935",
+    "units": "MMCF"
+   },
+   {
+    "period": "2024-01",
+    "duoarea": "NUS-Z00",
+    "area-name": "U.S.",
+    "product": "EPG0",
+    "product-name": "Natural Gas",
+    "process": "ENG",
+    "process-name": "Liquefied Natural Gas Exports",
+    "series": "N9133US2",
+    "series-description": "Liquefied U.S. Natural Gas Exports (MMcf)",
+    "value": "396260",
+    "units": "MMCF"
+   },
+   {
+    "period": "2024-02",
+    "duoarea": "NUS-Z00",
+    "area-name": "U.S.",
+    "product": "EPG0",
+    "product-name": "Natural Gas",
+    "process": "ENG",
+    "process-name": "Liquefied Natural Gas Exports",
+    "series": "N9133US2",
+    "series-description": "Liquefied U.S. Natural Gas Exports (MMcf)",
+    "value": "359563",
+    "units": "MMCF"
+   },
+   {
+    "period": "2024-03",
+    "duoarea": "NUS-Z00",
+    "area-name": "U.S.",
+    "product": "EPG0",
+    "product-name": "Natural Gas",
+    "process": "ENG",
+    "process-name": "Liquefied Natural Gas Exports",
+    "series": "N9133US2",
+    "series-description": "Liquefied U.S. Natural Gas Exports (MMcf)",
+    "value": "369898",
+    "units": "MMCF"
+   }
+  ]
+ }
+}
