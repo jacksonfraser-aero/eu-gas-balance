@@ -92,6 +92,33 @@ EUROPE = Region(
     lng_note="LNG of 0.5 TWh/d more or less (about 3 cargoes a week) moves the end point by about 3 points.",
 )
 
+@dataclass(frozen=True)
+class WeatherSpec:
+    name: str
+    out: Path
+    raw_dir: Path
+    hdd_base: float
+    weight_year: int
+    weight_source: str
+    cities: dict
+
+
+US_WEATHER = WeatherSpec(
+    name="us",
+    out=PROCESSED / "weather_us_daily.csv",
+    raw_dir=RAW / "weather_us",
+    hdd_base=(65 - 32) * 5 / 9,
+    weight_year=2009,
+    weight_source="EIA residential plus commercial gas consumption by state, MMcf, from src/us_weights.py",
+    cities={
+        "east": [("new_york", 40.71, -74.01, 1175777), ("boston", 42.36, -71.06, 262709), ("philadelphia", 39.95, -75.17, 393539), ("washington", 38.91, -77.04, 386076), ("atlanta", 33.75, -84.39, 403859), ("columbus", 39.96, -83.00, 453041)],
+        "midwest": [("chicago", 41.88, -87.63, 1105975), ("detroit", 42.33, -83.05, 490796), ("minneapolis", 44.98, -93.27, 356346), ("st_louis", 38.63, -90.20, 167734), ("nashville", 36.16, -86.78, 205249)],
+        "south_central": [("houston", 29.76, -95.37, 179734), ("dallas", 32.78, -96.80, 179734), ("oklahoma_city", 35.47, -97.52, 276919), ("new_orleans", 29.95, -90.07, 163066)],
+        "mountain": [("denver", 39.74, -104.99, 259802), ("salt_lake_city", 40.76, -111.89, 211752), ("phoenix", 33.45, -112.07, 124034), ("omaha", 41.26, -95.94, 119596)],
+        "pacific": [("los_angeles", 34.05, -118.24, 364248), ("san_francisco", 37.77, -122.42, 364248), ("seattle", 47.61, -122.33, 139840), ("portland", 45.52, -122.68, 74563)],
+    },
+)
+
 REGIONS = {EUROPE.name: EUROPE}
 
 
