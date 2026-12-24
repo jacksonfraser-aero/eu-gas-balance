@@ -13,10 +13,10 @@ PAUSE = 30
 DAILY = "temperature_2m_max,temperature_2m_min,wind_speed_10m_max"
 
 
-def fetch(lat, lon, start, end):
+def fetch(lat, lon, start, end, tz="UTC"):
     for wait in (60, 120, 240, None):
         r = requests.get(API, params={"latitude": lat, "longitude": lon, "start_date": start,
-                                      "end_date": end, "daily": DAILY, "timezone": "UTC"},
+                                      "end_date": end, "daily": DAILY, "timezone": tz},
                          timeout=120)
         if r.status_code != 429 or wait is None:
             break
@@ -29,9 +29,9 @@ def fetch(lat, lon, start, end):
     return df[["day", "temp_c", "wind_speed_10m_max"]].dropna()
 
 
-def cached(path, lat, lon, end):
+def cached(path, lat, lon, end, tz="UTC"):
     if not path.exists():
-        df = fetch(lat, lon, START, end.strftime("%Y-%m-%d"))
+        df = fetch(lat, lon, START, end.strftime("%Y-%m-%d"), tz)
         df.to_csv(path, index=False)
         time.sleep(PAUSE)
         return df, "downloaded"
@@ -40,7 +40,7 @@ def cached(path, lat, lon, end):
     if last >= end:
         return df, "cached"
     since = (last - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
-    new = fetch(lat, lon, since, end.strftime("%Y-%m-%d"))
+    new = fetch(lat, lon, since, end.strftime("%Y-%m-%d"), tz)
     df = pd.concat([df, new], ignore_index=True).drop_duplicates("day", keep="last").sort_values("day")
     df.to_csv(path, index=False)
     time.sleep(2)
@@ -83,26 +83,31 @@ def europe(end, region=EUROPE):
     eu["hdd"] = (region.hdd_base - eu["temp_c"]).clip(lower=0)
     return eu, region.weather
 
-
-def us(end, spec=US_WEATHER):
-    spec.raw_dir.mkdir(parents=True, exist_ok=True)
-    parts = []
-    for group, name, lat, lon, weight in us_points(spec):
-        df, source = cached(spec.raw_dir / f"{group}_{name}.csv", lat, lon, end)
-        parts.append(df.assign(group=group, weight=weight))
-        print(f"{group} {name}: {len(df)} days, weight {weight:.3f} ({source})", flush=True)
+def combine(parts, spec=US_WEATHER):
     a = pd.concat(parts, ignore_index=True)
     a["hdd"] = (spec.hdd_base - a["temp_c"]).clip(lower=0)
     a["cdd"] = (a["temp_c"] - spec.hdd_base).clip(lower=0)
     full = a.groupby("day")["weight"].sum() > 1 - 1e-9
     out = weighted(a, ["temp_c", "hdd", "cdd"], ["day"])
     out = out.join(weighted(a, ["hdd"], ["day", "group"])["hdd"].unstack().add_prefix("hdd_"))
-    print(f"\nDropped {int((~full).sum())} days missing at least one city")
-    return out.loc[full[full].index], spec.out
+    return out.loc[full[full].index], int((~full).sum())
+
+def us(end, spec=US_WEATHER):
+    spec.raw_dir.mkdir(parents=True, exist_ok=True)
+    parts = []
+    for group, name, lat, lon, weight in us_points(spec):
+        df, source = cached(spec.raw_dir / f"{group}_{name}.csv", lat, lon, end, tz="auto")
+        parts.append(df.assign(group=group, weight=weight))
+        print(f"{group} {name}: {len(df)} days, weight {weight:.3f} ({source})", flush=True)
+    out, dropped = combine(parts, spec)
+    print(f"\nDropped {dropped} days missing at least one city")
+    return out, spec.out
 
 
 def season_hdd(df, year, end):
-    return df.loc[pd.Timestamp(year, 10, 1):pd.Timestamp(year, end.month, end.day), "hdd"].sum()
+    day = min(end.day, 28) if end.month == 2 else end.day
+    stop = pd.Timestamp(year + (end.month < 10), end.month, day)
+    return df.loc[pd.Timestamp(year, 10, 1):stop, "hdd"].sum()
 
 
 def main():
@@ -117,7 +122,7 @@ def main():
     print(f"\n{len(df)} days, {df.index.min().date()} to {df.index.max().date()} -> {out}")
     print("\nMean temperature by month (weighted, °C):")
     print(df.groupby(df.index.month)["temp_c"].mean().round(1).to_string())
-    this = season_hdd(df, end.year, end)
+    this = season_hdd(df, end.year - (end.month < 10), end)
     normal = pd.Series({y: season_hdd(df, y, end) for y in range(1991, 2021)})
     print(f"\nHDD 1 Oct to {end.date()}: {this:.0f} vs 1991-2020 mean {normal.mean():.0f} "
           f"({100 * (this / normal.mean() - 1):+.0f}%), "

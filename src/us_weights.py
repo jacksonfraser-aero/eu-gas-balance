@@ -36,7 +36,10 @@ def weights(raw):
     raw = raw[raw["duoarea"].str[1:].isin(count.index)]
     if len(raw) != 98 or raw.duplicated(["duoarea", "process"]).any():
         raise ValueError(f"expected 98 rows, got {len(raw)}")
-    use = raw.assign(value=pd.to_numeric(raw["value"])).groupby("duoarea")["value"].sum()
+    values = pd.to_numeric(raw["value"], errors="coerce")
+    if values.isna().any():
+        raise ValueError(f"missing values for {sorted(raw.loc[values.isna(), 'duoarea'])}")
+    use = raw.assign(value=values).groupby("duoarea")["value"].sum()
     rows = [{"region": region, "city": city, "mmcf": sum(use["S" + s] / count[s] for s in ss)} for region, cities, in CITY_STATES.items() for city, ss in cities.items()]
     df = pd.DataFrame(rows)
     total = df.groupby("region")["mmcf"].transform("sum")
