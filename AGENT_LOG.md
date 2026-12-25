@@ -48,3 +48,18 @@ How AI agents were used on eu-gas-balance, and what went wrong. Agents work from
 **Reviewer, compared with PR #1:** every finding had a file and line, unchecked claims were labelled as such, and documented decisions were not treated as blockers. It still gave two figures from memory, but marked them as unchecked.
 
 **For T4:** `fetch_weather.py` should read its settings, including `capacity_dir`, from `regions.py`. Turn `holidays` into an explicit start and end (US holidays would break the current form). Split `month_effects` into the month dummies and the trend months.
+
+## T4: US Weather (PR #4, 24-25 Dec 2026)
+
+23 cities in EIA's five storage regions, , weighted by 2009 residential and commercial gas use (from before the storage data), HDD and CDD at 65°F, each city in its local time. fetch_weather.py now reads Europe's settings from regions.py.
+
+| Problem | Caught by | Decision |
+|---|---|---|
+| Ohio is in EIA's East region, not the Midwest; guessing regions from memory would have misplaced it. | Checking EIA's definitions before writing code | Regions taken from EIA's published list. |
+| Regional storage before June 2015 is EIA's estimate, not reported data. | Same check | The US model uses the Lower 48 total. |
+| A record warm autumn (HDD 26% below every year since 1991) looked like a bug. | My own check | Verified month by month and against the AGA's gas-weighted HDD (35% vs 33% below normal in October) and EIA's draws. Real. |
+| Two tests did not test what their names claimed: the HDD test never ran the US code, and nothing tied the 23 hand-copied weights to EIA's data. | Reviewer | Calculation moved into a function the test calls; 2009 EIA data saved as a fixture and all 23 values tested against it. |
+| My PR description said the weights came from before the data started; true for storage (2010), not weather (1991). | Reviewer | Reworded. |
+| US days were UTC days (a Los Angeles day ran 4pm to 4pm). | Reviewer | Local time for US cities; Europe kept on UTC so its file is unchanged. |
+| Season summary would print nan from January; pre-existing, Europe too. | Reviewer | Fixed. |
+| While fixing that, I passed the time zone in the wrong position, which would have broken the next weather update for Europe as well. The Europe identical check could not catch it because every city was cached. | The US download failing with start_date=auto | Fixed before merging. |
