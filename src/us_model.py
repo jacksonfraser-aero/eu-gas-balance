@@ -1,3 +1,4 @@
+import calendar
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
@@ -42,6 +43,7 @@ def load(w):
     df["lng"] = lng_monthly().reindex(month).to_numpy()
     df["lng_known"] = df["lng"].notna()
     df["lng"] = df["lng"].ffill()
+    df.loc[df.index < "2016-02-01", "lng"] = 0.0
     df["y"] = df["net_withdrawal_bcf"]
     m, d = df.index.month, df.index.day
     df["holiday"] = holiday_flag(df.index)
@@ -123,6 +125,7 @@ def backtest(df, w, lng):
         flat = known_lng(lng, asof)
         early = known.assign(lng=flat)
         level = float((target(early) - design(early) @ beta).mean())
+        level_actual = float((target(known) - design(known) @ beta).mean())
         norm = normal_hdd(w, W, late.index)
         past = []
         for v in sorted(prior["winter"].unique())[-5:]:
@@ -132,9 +135,10 @@ def backtest(df, w, lng):
             "winter": f"{W}-{str(W + 1)[2:]}",
             "last_known": known.index.max().date(),
             "weeks": len(late),
+            "five_n": len(past),
             "lng_held": flat,
             "actual": late["y"].sum(),
-            "perfect": predict(late, beta, level).sum(),
+            "perfect": predict(late, beta, level_actual).sum(),
             "wx_known": predict(late.assign(lng=flat), beta, level).sum(),
             "fair": predict(late.assign(hdd=norm.to_numpy(), lng=flat), beta, level).sum(),
             "five_year": np.mean(past) * len(late),
@@ -142,11 +146,16 @@ def backtest(df, w, lng):
         })
     return pd.DataFrame(rows).set_index("winter")
 
+def shift_year(d, years):
+    y = d.year - years
+    day = 28 if d.month == 2 and d.day == 29 and not calendar.isleap(y) else d.day
+    return pd.Timestamp(y, d.month, day)
+
 def year_hdd(w, weeks, Y, W, slope):
     out = []
     for wk in weeks:
         days = pd.date_range(wk - pd.Timedelta(days=6), wk)
-        hist = [d.replace(year=d.year - (W - Y)) for d in days]
+        hist = [shift_year(d, W - Y) for d in days]
         out.append((w["hdd"].reindex(hist).to_numpy() + slope * (W - Y)).clip(min=0).sum())
     return np.array(out)
 
@@ -191,13 +200,18 @@ def main():
     print(err.abs().mean().round(0).to_string())
     print("\nMean error (Bcf):")
     print(err.mean().round(0).to_string())
+    full = bt["five_n"] == 5
+    wins = int((err.loc[full, "fair"].abs() < err.loc[full, "five_year"].abs()).sum())
+    print(f"\nWinters with a full five year history ({int(full.sum())}), mean absolute error (Bcf):")
+    print(err[full].abs().mean().round(0).to_string())
+    print(f"fair beats five_year in {wins} of {int(full.sum())}")
     bt.join(err.add_suffix("_err")).round(1).to_csv(PROCESSED / "us_backtest.csv")
     W = int(df["winter"].max())
     ends, start, last, flat, level, weeks = forecast(df, w, lng, W)
     avg5 = np.mean([df[df["winter"] == v]["storage_bcf"].iloc[-1] for v in range(W - 5, W)])
     print(f"\nForecast from {last.date()}: {start:.0f} Bcf, {len(weeks)} weeks to {weeks[-1].date()}, "
           f"LNG held at {flat:.2f} Bcf/d, winter level {level:+.1f} Bcf/week")
-    print(f"End-March storage across {len(ends)} weather years (Bcf):")
+    print(f"End of march storage across {len(ends)} weather years, weather uncertainty only (Bcf):")
     for p in (0.1, 0.5, 0.9):
         v = ends.quantile(p)
         print(f"  P{int(100 * p)}: {v:.0f} ({v - avg5:+.0f} vs 5-year average {avg5:.0f})")
