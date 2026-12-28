@@ -67,7 +67,7 @@ def europe_fan():
         else:
             m.set_data(med.index, med.values)
             rec.set_alpha(1)
-            lab.set_text("Previous record low (2018): 18.3%")
+            lab.set_text("Lowest end of March since 2018: 18.3%")
             sub.set_text(f"Median end of March: {med.iloc[-1]:.1f}% full")
         return [h, m, rec, lab, sub, *lines]
 
@@ -81,7 +81,7 @@ def us_backtest():
     bt = pd.read_csv(PROCESSED / "us_backtest.csv", index_col=0)
     full = bt[bt["five_n"] == 5]
     vals = [full[f"{k}_err"].abs().mean() for k in ("perfect", "fair", "five_year")]
-    labels = ["Perfect weather\n(ceiling)", "My model\n(normal weather)", "Five-year average\n(market benchmark)"]
+    labels = ["Perfect weather\nand LNG (ceiling)", "My model\n(normal weather)", "Five-year average\n(withdrawal benchmark)"]
 
     fig, ax, sub = frame_setup("US gas storage: an honest test",
                                "Data: EIA, Open-Meteo.  Code: github.com/jacksonfraser-aero/eu-gas-balance")
@@ -108,9 +108,9 @@ def us_backtest():
                 txt.set_text(f"{v:.0f}")
         sub.set_text(f"Error forecasting end-of-March storage from 15 Dec, {len(full)} winters")
         if i >= n_grow + 20:
-            note.set_text("My model does not beat the market's benchmark.\n"
-                          "With perfect weather it would: the limit is\n"
-                          "the weather 14 weeks ahead, not the model.")
+            note.set_text("My model does not beat the five-year average.\n"
+                          f"Even with actual weather and LNG it misses\n"
+                          f"by {vals[0]:.0f} Bcf: much of the error is the model.")
         return [*bars, *texts, sub, note]
 
     OUT.mkdir(parents=True, exist_ok=True)
@@ -131,7 +131,7 @@ def review_card():
     ax.set_yticks([])
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID)
-    ax.set_xlabel("Backtest error with perfect weather (Bcf)", color=MUTED, fontsize=20)
+    ax.set_xlabel("Backtest error with actual weather and LNG (Bcf)", color=MUTED, fontsize=20)
     bar = ax.barh([0], [0], color=RED, height=0.7)[0]
     val = ax.text(0, 0, "", color=FG, fontsize=30, va="center", weight="bold")
     lines = [fig.text(0.07, y, "", color=c, fontsize=24, linespacing=1.5)

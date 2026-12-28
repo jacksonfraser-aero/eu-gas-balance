@@ -27,10 +27,12 @@ GATE = [(12.3, 54.3), (12.3, 55.5), (13.0, 55.5), (13.0, 56.4)]
 LAND_FILE = RAW / "natural_earth" / "ne_10m_land.geojson"
 OUT = ROOT / "figures" / "clips"
 PROCESSED = ROOT / "data" / "processed"
+LADEN, EMPTY, UNKNOWN = "C0", "0.7", "0.35"
 ROWS = [("crossing", "Straits crossing\n(laden, inbound)"), ("PL", "Świnoujście"), ("LT", "Klaipėda"), ("FI", "Inkoo")]
 NOTES = [
     ("the big LNG carriers draw too\nmuch water for the Øresund,\nso they use the Great Belt", (10.95, 55.5), (7.0, 54.6)),
     ("a cargo is counted when a\nladen ship crosses this line", (12.3, 54.6), (13.6, 57.2)),
+    ("Mukran (Germany):\nnot counted", (13.62, 54.48), (15.3, 54.55)),
 ]
 
 
@@ -96,16 +98,15 @@ def build():
     ax.plot(12.57, 55.68, "ko", markersize=4, zorder=5)
     ax.text(12.45, 55.78, "Copenhagen", fontsize=10, ha="right", zorder=5)
     ax.plot(13.62, 54.48, "ks", markersize=5, zorder=5)
-    ax.text(13.5, 54.3, "Mukran (Germany,\nnot counted)", fontsize=9, ha="right", zorder=5)
 
     hist = LineCollection([], linewidths=0.6, zorder=2, animated=True)
     recent = LineCollection([], linewidths=1.6, zorder=3, animated=True)
     ax.add_collection(hist)
     ax.add_collection(recent)
     heads = ax.scatter([], [], s=22, zorder=6, edgecolors="k", linewidths=0.4, animated=True)
-    ax.plot([], [], color="C1", linewidth=2, label="laden")
-    ax.plot([], [], color="C0", linewidth=2, label="ballast (empty)")
-    ax.plot([], [], color="0.55", linewidth=2, label="draught unknown")
+    ax.plot([], [], color=LADEN, linewidth=2, label="laden")
+    ax.plot([], [], color=EMPTY, linewidth=2, label="ballast (empty)")
+    ax.plot([], [], color=UNKNOWN, linewidth=2, label="draught unknown")
     ax.legend(loc="upper left", fontsize=10)
     stamp = ax.text(0.98, 0.03, "", transform=ax.transAxes, ha="right", va="bottom", fontsize=12, family="monospace",
                     bbox=dict(boxstyle="square", facecolor="white", edgecolor="0.5"), zorder=7, animated=True)
@@ -116,7 +117,7 @@ def build():
 
     dates = lambda arr: mdates.date2num([date_of(m) for m in arr]) if len(arr) else np.array([])
     rows = {k: n for n, (k, _) in enumerate(ROWS)}
-    series = [("crossing", crossings, "C1")] + [(k, unload.get(k, np.array([])), "C2") for k in ("PL", "LT", "FI")]
+    series = [("crossing", crossings, LADEN)] + [(k, unload.get(k, np.array([])), "C2") for k in ("PL", "LT", "FI")]
     dots = {}
     for k, arr, col in series:
         x = dates(arr)
@@ -136,7 +137,7 @@ def build():
     fig.text(0.95, 0.012, "J. Fraser | data: DMA AIS, GIE ALSI, Natural Earth", fontsize=8.5, ha="right", color="0.4")
 
     t_first = minutes(START) - TRAIL
-    palette = {1: matplotlib.colors.to_rgba("C1"), 0: matplotlib.colors.to_rgba("C0"), -1: matplotlib.colors.to_rgba("0.55")}
+    palette = {1: matplotlib.colors.to_rgba(LADEN), 0: matplotlib.colors.to_rgba(EMPTY), -1: matplotlib.colors.to_rgba(UNKNOWN)}
     seg_rgba = np.array([palette[v] for v in lad])
 
     def update(t, i):
@@ -163,7 +164,7 @@ def build():
         if i >= RUN:
             w = summary["windows"]["3"]
             footer.set_text(f"{summary['winters']} winters, {summary['sample']} cargoes: {w['real']:.0%} matched to an "
-                            f"unloading within 3 days (placebo {w['placebo']:.0%})")         
+                            f"unloading within 3 days (placebo {w['placebo']:.0%})")
 
     fig.canvas.draw()
     state = {"bg": fig.canvas.copy_from_bbox(fig.bbox), "drawn": np.zeros(len(p), bool)}
