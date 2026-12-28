@@ -195,11 +195,12 @@ d3.json("data/model.json").then(data => {
   yearSel.value = defaultYear;
   readUrl(years);
   const up1 = compute(D.lng + CARGO_TWH / 7).q.p50[n] - med;
+  const histYears = Object.keys(D.end_march_history);
   const rec = Math.min(...Object.values(D.end_march_history));
   document.getElementById("story-median").textContent =
-    `On median weather, storage ends March at ${pct(med)}, ${med < rec ? "below" : "above"} the lowest end-March since 2018 (${pct(rec)}).`;
+    `On median weather, storage ends March at ${pct(med)}, ${med < rec ? "below" : "above"} the lowest end of March in ${histYears[0]}-${histYears.at(-1)} (${pct(rec)}).`;
   document.getElementById("story-lng").textContent =
-    `LNG matters as much as weather: each extra cargo a week adds about ${up1.toFixed(1)} points by the end of March.`;
+    `LNG matters too: each extra cargo a week adds about ${up1.toFixed(1)} points by the end of March.`;
   document.getElementById("asof").textContent =
     `As of ${fmtDate(dates[0])}: ${Math.round(D.storage)} TWh in storage, ${pct(100 * D.storage / D.capacity)} of ` +
     `${Math.round(D.capacity)} TWh. The model runs live in your browser.`;

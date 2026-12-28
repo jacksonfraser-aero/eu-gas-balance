@@ -64,7 +64,7 @@ function stats(t, n) {
   document.getElementById("stats").innerHTML =
     `<div class="k">${fmtTime(t)}</div>` +
     row("Carriers in view", n) +
-    row("Laden imports through the gate", `${imp.length} (${twh(imp)} TWh)`) +
+    row("Laden imports through the gate, incl. Germany", `${imp.length} (${twh(imp)} TWh)`) +
     row("Terminal unloadings, PL LT FI", `${unl.length} (${twh(unl)} TWh)`) +
     `<div class="legend"><span><i style="background:#338ced"></i>Laden</span>` +
     `<span><i style="background:#b0b0b0"></i>In ballast</span>` +
