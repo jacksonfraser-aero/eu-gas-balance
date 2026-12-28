@@ -129,6 +129,7 @@ def backtest(df, w, *, region=EUROPE):
             "lng_known": run(True, None),
             "fair": run(True, flat),
             "prior_avg": np.mean(prior_draws),
+            "prior_n": len(prior_draws),
             "persistence": early["y"].mean() * len(late),
             "lng_early": flat,
             "lng_late": late["lng"].mean(),
@@ -161,6 +162,9 @@ def main(region=EUROPE):
     print(err.round(1).to_string())
     print("\nMean absolute error (TWh):")
     print(err.abs().mean().round(1).to_string())
+    full = bt["prior_n"] == 5
+    print(f"\nMean absolute error, {full.sum()} winters with a full five-year average (TWh):")
+    print(err[full].abs().mean().round(1).to_string())  
     print("\nMean error (TWh), positive = forecast too high on average:")
     print(err.mean().round(1).to_string())
     bt.join(err.add_suffix("_err")).round(2).to_csv(region.backtest)

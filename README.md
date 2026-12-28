@@ -46,7 +46,7 @@ Backtest on seven winters (2019-20 to 2025-26). Each winter the model is trained
 | Average of prior winters | nothing | 90 TWh | +16 |
 | Persistence (early-winter rate) | nothing | 106 TWh | -81 |
 
-The fair model beats averaging previous winters by about 28% and persistence by about 39%. Its biggest misses were 2019-20, when November to mid-December was a poor guide to the rest of the winter, and 2021-22, when LNG jumped from 2.4 to 3.3 TWh/d after mid-December and record prices cut demand.
+Over all seven winters the fair model beats averaging previous winters by about 28% and persistence by about 39%, but in the first three of them fewer than five earlier winters were available to average. On the four winters with a full five-year history (2022-23 to 2025-26), its error is 54 TWh against 86 for the five-year average and 70 for persistence, it wins all four, and it over-draws in every one. Its biggest misses were 2019-20, when November to mid-December was a poor guide to the rest of the winter, and 2021-22, when LNG jumped from 2.4 to 3.3 TWh/d after mid-December and record prices cut demand.
 
 ### LNG matters as much as weather
 Holding the weather at its median, LNG send-out 0.5 TWh/d higher or lower (about 3 cargoes a week) moves end-March storage by ±34 TWh, about 3 points: roughly half the gap between median and 1-in-10 cold weather.
@@ -82,7 +82,7 @@ Each winter the model stands on 15 December, uses only storage published by then
 | **Model, fair (normal weather)** | **312** | **304** |
 | **Five-year average** | **327** | **284** |
 
-On comparable winters the model does not beat the five year average that the market quotes. It wins 7 of 11 winters, but its misses in very mild winters are larger (2015-16: +983 Bcf; 2016-17: +662 Bcf). With actual weather it would beat the benchmark, so the limit is weather 14 weeks ahead, not the model's structure. In Europe, the same approach beats its simple benchmark by 28%, whereas in the US, the five year average is already a strong forecast from mid-December.
+On comparable winters the model does not beat the five year average that the market quotes. It wins 7 of 11 winters, but its misses in very mild winters are larger (2015-16: +983 Bcf; 2016-17: +662 Bcf). With actual weather it would beat the benchmark, so the limit is weather 14 weeks ahead, not the model's structure. In Europe, on the four winters with a full five-year history, the same approach beats the five-year average by 37% and persistence by 23%, whereas in the US, the five year average is already a strong forecast from mid-December.
 
 ## Shipping module: tracking LNG cargoes from AIS
 
