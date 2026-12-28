@@ -37,7 +37,7 @@ def main(region=EUROPE):
         wy = f.weather_year(w, start, stop, Y, slope).ffill().bfill()
         years[str(Y)] = {k: wy[k].round(3).tolist() for k in ["hdd", "hdd_prev", "wind"]}
 
-    prev = s.loc[last - pd.DateOffset(years=1):pd.Timestamp(last.year, *region.winter_end), "full_pct"]
+    prev = s.loc[last - pd.DateOffset(years=1):pd.Timestamp(f.W, *region.winter_end), "full_pct"]
     now = s.loc[pd.Timestamp(f.W, *region.season_start):last, "full_pct"]
     d = {
         "as_of": str(last.date()),
