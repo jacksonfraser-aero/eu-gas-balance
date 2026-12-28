@@ -4,9 +4,9 @@
 
 ![End-March 2027 EU storage forecast](figures/forecast_fan.png)
 
-On 22 December 2026, EU gas storage held 622 TWh (54.9% full), after the lowest mid-December level since 2017 (table below). Replaying 35 winters of weather from that point, adjusted to today's climate, my model puts end-of-March storage at a median of **15.3%** (1-in-10 cold: 6.3%, 1-in-10 mild: 22.5%), below the previous low of 18.3% in 2018 in most weather years. In backtests the model over-draws by about 51 TWh on average; if that carries over, the median would be about 20%, just above the 2018 low. The [dashboard](https://jacksonfraser-aero.github.io/eu-gas-balance/) is updated with each refresh.
+In mid-December EU gas storage was much lower than at the same point in the last two years (table below), and on 22 December it held 622 TWh (54.9% full). Replaying 35 winters of weather from that point, adjusted to today's climate, my model puts end-of-March storage at a median of **15.3%** (1-in-10 cold: 6.3%, 1-in-10 mild: 22.5%), below 18.3%, the lowest end of March since 2018. In backtests the model over-draws by about 51 TWh on average; if that carries over, the median would be about 20%, just above the 2018 low. The [dashboard](https://jacksonfraser-aero.github.io/eu-gas-balance/) is updated with each refresh.
 
-In the US, the lower 48 held 3655 Bcf on 18 December. The same approach on weekly data puts end of March 2027 at a median of **1686 Bcf**, which is about 140 Bcf below the five year average. Record LNG exports outweigh the warmest US autumn on record. With an honest backtest, the US model does not beat the five year average that the market already quotes, and the [US section](#united-states) explains why.
+In the US, the lower 48 held 3655 Bcf on 18 December. The same approach on weekly data puts end of March 2027 at a median of **1686 Bcf**, which is about 140 Bcf below the five year average. Record LNG exports pull one way and the warmest US autumn in my weather data (which starts in 1991) pulls the other. With an honest backtest, the US model does not beat the five year average that the market already quotes, and the [US section](#united-states) explains why.
 
 The full write-up for Europe is in [NOTE.md](NOTE.md). How the project was run with agents including what went wrong is in [AGENT_LOG](AGENT_LOG.md).
 
@@ -27,7 +27,7 @@ Daily EU net withdrawal (TWh/d), regressed on weather, calendar, storage fullnes
 | Driver | Effect |
 |---|---|
 | Heating degree day (today + yesterday) | +0.65 TWh/d per HDD |
-| LNG send-out | -0.72 TWh/d per TWh/d |
+| LNG send-out | -0.74 TWh/d per TWh/d |
 | Storage fullness | +0.03 TWh/d per percentage point |
 | Weekend / Christmas holiday | -1.7 / -2.1 TWh/d |
 
@@ -53,9 +53,9 @@ Holding the weather at its median, LNG send-out 0.5 TWh/d higher or lower (about
 ## United States
 
 ### Forecast
-On 18 December 2026 the lower 48 held 3655 Bcf of working gas. Replaying 35 winters of weather from 1991, and adjusted to today's climate, the model puts end of March 2027 storage at a median of **1686 Bcf** (1-in-10 cold: 1363, 1-in-10 mild: 2212), about 140 Bcf below the five year average of 1826. Allowing for the backtest's average overdraw of 44 Bcf, the median is about 1730 Bcf.
+On 18 December 2026 the lower 48 held 3655 Bcf of working gas. Replaying 35 winters of weather from 1991, and adjusted to today's climate, the model puts end of March 2027 storage at a median of **1686 Bcf** (1-in-10 cold: 1363, 1-in-10 mild: 2212), about 140 Bcf below the five year average of 1826. The backtest's average error is too unstable to correct for: it is +44 Bcf over 14 winters but +149 over the 11 comparable ones, driven by two very mild winters, so I report the median uncorrected.
 
-Two records pull in opposite directions. The warmest US autumn on record (October heating degree days 35% below the 1991-2020 normal) left more gas in storage, while record LNG exports draw more every week. Each 1 Bcf/d of exports above the November to mid-December rate lowers the end of March storage by about 98 Bcf.
+Two things pull in opposite directions. The warmest US autumn in my weather data, which starts in 1991 (October heating degree days 35% below the 1991-2020 normal), left more gas in storage, while record LNG exports draw more every week. Each 1 Bcf/d of exports above the November to mid-December rate lowers the end of March storage by about 98 Bcf.
 
 ### Model
 Weekly lower 48 net withdrawal (Bcf) over EIA weeks (Saturday to Friday), November to March, winters 2010-11 onward, with month effects and a level for each winter:
@@ -82,13 +82,13 @@ Each winter the model stands on 15 December, uses only storage published by then
 | **Model, fair (normal weather)** | **312** | **304** |
 | **Five-year average** | **327** | **284** |
 
-On comparable winters the model does not beat the five year average that the market quotes. It wins 7 of 11 winters, but its misses in very mild winters are larger (2015-16: +983 Bcf; 2016-17: +662 Bcf). Given the actual weather alone, with LNG still held flat, it would beat the benchmark (220 against 284 Bcf), so the limit is weather 14 weeks ahead rather than the model's structure. In Europe, on the four winters with a full five-year history, the same approach beats the five-year average by 39% and persistence by 25%, whereas in the US, the five year average is already a strong forecast from mid-December.
+On comparable winters the model does not beat the five year average that the market quotes. It wins 7 of 11 winters, but its misses in very mild winters are larger (2015-16: +983 Bcf; 2016-17: +662 Bcf). Given the actual weather alone, with LNG still held flat, it would beat the benchmark (220 against 284 Bcf), but even with actual weather and LNG it is 198 Bcf out on average over a 16-week horizon, so much of the remaining error is the model itself, most likely the missing production response. In Europe, on the four winters with a full five-year history, the same approach beats the five-year average by 39% and persistence by 25%, whereas in the US, the five year average is already a strong forecast from mid-December.
 
 ## Shipping module: tracking LNG cargoes from AIS
 
 LNG is the supply input the forecast holds flat, so I wanted a direct count of cargoes. I tracked LNG carriers into the Baltic using Danish Maritime Authority AIS data (378 days across three winters, ships of 200 m or longer). This runs on historical daily files, not a live feed.
 
-**Identifying LNG carriers without hand-labelling.** A Gaussian mixture model on ship shape and behaviour (length, beam, draught range, speed, days seen), with nine clusters chosen by BIC, picked out the LNG fleet (one cluster, plus a size rule on a second). An audit of 40 ships found 27 of 27 LNG carriers correctly identified with no false positives, after excluding one floating import terminal. The audit ships were chosen from the clusters rather than at random, so this shows the method works on the ships checked; it is not an estimate of the overall detection rate. Final fleet: 146 vessels.
+**Identifying LNG carriers without hand-labelling.** A Gaussian mixture model on ship shape and behaviour (length, beam, draught range, speed, days seen), with nine clusters chosen by BIC, picked out the LNG fleet (one cluster, plus a size rule on a second). An audit of 40 ships (after excluding one floating import terminal) found 22 LNG carriers in one cluster and 5 more in a second. I then added a size rule for the second cluster, which picks out all 27 with no false positives in the audit; because the rule was written after seeing the audit, that score is in-sample. The audit ships were chosen from the clusters rather than at random, so this shows the method works on the ships checked; it is not an estimate of the overall detection rate. Final fleet: 146 vessels.
 
 **Counting cargoes.** A gate across the Danish straits records entries and exits; AIS draught separates laden from empty. Result: 295 passages, 133 laden imports (11 of them bound for Mukran in Germany, which the validation below leaves out) and 8 laden exports.
 
@@ -99,17 +99,17 @@ LNG is the supply input the forecast holds flat, so I wanted a direct count of c
 | 2025-26 | 1.08 |
 | 2026-27 (to date) | 0.98 |
 
-Of the 122 laden cargoes not declared for Mukran, 83 name a terminal in Poland, Lithuania or Finland; the other 39 have no recognisable destination and may match an unloading in any of the three. With a 3-day window, 80% match a terminal unloading. As a placebo, each winter's crossing dates are shifted together by a random number of days, which keeps the spacing between ships: shifted dates match 60% of the time (95% range 55 to 65%). For ships that declare a destination it is 84% against 57%. Terminals unload often, so even shifted dates match 37% within a single day. The real crossings beat the placebo at every window from 1 to 10 days, but by 10 days the margin is small (90% against 86%).
+Of the 122 laden cargoes not declared for Mukran, 83 name a terminal in Poland, Lithuania or Finland; the other 39 have no recognisable destination and may match an unloading in any of the three. With a 3-day window, 80% match a terminal unloading. As a placebo, each winter's crossing dates are shifted together by a random number of days, which keeps the spacing between ships: shifted dates match 60% of the time (95% range 55 to 65%). For ships that declare a destination it is 84% against 57%. Terminals unload often, so even shifted dates match 37% within a single day. The real crossings beat the placebo at every window tested (1, 2, 3, 5 and 10 days), but by 10 days the margin is small (90% against 86%).
 
 ## How it was built
 The data loaders and the region refactor were written by coding agents, each working from a written brief within its own git worktree and branch, with no permission to edit existing tests or to commit. The weather weighting, US model and the backtests I wrote, and every merge is mine. A read-only reviewer agent checks each pull request for lookahead bias, unit errors, double counting and train/test leakage, and GitHub Actions runs 53 offline tests on every push. [AGENT_LOG.md](AGENT_LOG.md) records what went wrong at each step and how it was caught, including bugs in my own code.
 
 ## Decisions
-- **Clustering instead of labelling.** Labelling hundreds of ships by hand was not practical; clustering plus a small audit gives a measured error rate instead of an assumed one.
+- **Clustering instead of labelling.** Labelling hundreds of ships by hand was not practical.
 - **Placebo test on the timing match.** Terminals unload often, so a high match rate could be luck. Shifting each winter's crossing dates together, rather than drawing random days, keeps the spacing between ships and gives a fair baseline.
 - **Winter-specific levels.** European supply changed completely in 2022, and the US production and exports have grown every year. Giving each winter its own level lets the weather effect be estimated across regimes; the levels also absorb other shifts, such as the demand cuts of 2022, so they are not a clean measure of any one change.
 - **Fair backtest.** The headline test uses only what was known on 15 December. The perfect-information versions are reported separately as a ceiling. 
-- **Trend-adjusted weather normals, and no further tuning.** All seven test winters were milder than their 15-year normals. A warming trend (-0.56 HDD/day per decade, fitted on earlier winters only) explains about a third of that; the rest is luck, and I did not tune to a seven-winter sample. The US model uses the same normals, unchanged.
+- **Trend-adjusted weather normals, and no further tuning.** All seven test winters were milder than their 15-year normals. A warming trend (-0.55 HDD/day per decade, fitted on earlier winters only) explains about a third of that; the rest is luck, and I did not tune to a seven-winter sample. The US model uses the same normals, unchanged.
 - **Validating the data, not just the code.** A refresh that moved the backtest led me to silent gaps in the API responses. I added per-year completeness checks rather than trusting a successful response, and reran everything on the complete data.
 - **Imposing the US LNG effect.** The data could not identify it, for reasons that can be explained, so the physical value is used and the free estimate is reported alongside.
 - **US weather weights fixed in 2009.** Weighting by gas use before the data starts avoids the lookahead that today's weights would introduce.
