@@ -1,3 +1,5 @@
+import calendar as cal_mod
+
 import numpy as np
 import pandas as pd
 
@@ -22,9 +24,14 @@ def calendar(start, end, *, region=EUROPE):
     d["full_pct"] = np.nan
     return d
 
+def shift_year(d, years):
+    y = d.year - years
+    day = 28 if d.month == 2 and d.day == 29 and not cal_mod.isleap(y) else d.day
+    return pd.Timestamp(y, d.month, day)
+
 def weather_year(w, start, end, Y, slope):
     ext = pd.date_range(start - pd.Timedelta(days=1), end)
-    hist = [d.replace(year = d.year - (W - Y)) for d in ext]
+    hist = [shift_year(d, W - Y) for d in ext]
     x = w.reindex(hist)
     hdd = pd.Series(x["hdd"].to_numpy() + slope * (W - Y), index = ext).clip(lower=0)
     out = pd.DataFrame({"hdd": hdd, "hdd_prev": hdd.shift(1), "wind": x["wind_max_kmh"].to_numpy()}, index = ext)
