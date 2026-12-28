@@ -10,6 +10,7 @@ PASSAGES = ROOT / "data" / "interim" / "baltic_passages.csv"
 POS = ROOT / "data" / "interim" / "positions"
 MATCHES = ROOT / "data" / "processed" / "cargo_matches.csv"
 SUMMARY = ROOT / "data" / "processed" / "cargo_summary.json"
+EVENTS = ROOT / "data" / "processed" / "discharge_events.csv"
 
 COUNTRIES = ["PL", "LT", "FI"]
 TERMINALS = {"PL": ["PLSWI", "SWINOU"], "LT": ["LTKLJ", "KLAIP"], "FI": ["FIINK", "INKOO"]}
@@ -108,6 +109,7 @@ def main():
     print(bal.to_string(), "\n")
 
     events0 = discharge_events(alsi, covered)
+    events0.to_csv(EVENTS, index=False)
     m, events = match(imports, events0)
     MATCHES.parent.mkdir(parents=True, exist_ok=True)
     m.to_csv(MATCHES, index=False)
