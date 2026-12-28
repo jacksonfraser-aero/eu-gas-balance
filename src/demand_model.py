@@ -17,11 +17,10 @@ def storage_path(*, region=EUROPE):
 def lng_daily(*, region=EUROPE):
     parts = {}
     for f in sorted(region.lng_dir.glob("*.csv")):
-        s = pd.read_csv(f, parse_dates=["day"]).groupby("day")["sendout_gwh"].sum()
-        parts[f.stem] = s
-        t = pd.DataFrame(parts)
-        t = t.reindex(pd.date_range(t.index.min(), t.index.max()))
-        t = t.ffill(limit=3).interpolate(limit_area="inside").fillna(0)
+        parts[f.stem] = pd.read_csv(f, parse_dates=["day"]).groupby("day")["sendout_gwh"].sum(min_count=1)
+    t = pd.DataFrame(parts)
+    t = t.reindex(pd.date_range(t.index.min(), t.index.max()))
+    t = t.ffill(limit=3).interpolate(limit_area="inside").fillna(0)
     return t.sum(axis=1) / 1000
 
 def load(*, region=EUROPE):
