@@ -30,7 +30,7 @@ PROCESSED = ROOT / "data" / "processed"
 ROWS = [("crossing", "Straits crossing\n(laden, inbound)"), ("PL", "Świnoujście"), ("LT", "Klaipėda"), ("FI", "Inkoo")]
 NOTES = [
     ("the big LNG carriers draw too\nmuch water for the Øresund,\nso they use the Great Belt", (10.95, 55.5), (7.0, 54.6)),
-    ("a cargo is counted when a\nladen ship crosses this line", (12.65, 55.5), (13.6, 57.2)),
+    ("a cargo is counted when a\nladen ship crosses this line", (12.3, 54.6), (13.6, 57.2)),
 ]
 
 
@@ -95,6 +95,8 @@ def build():
     ax.text(14.4, 53.95, "Świnoujście", fontsize=10, zorder=5)
     ax.plot(12.57, 55.68, "ko", markersize=4, zorder=5)
     ax.text(12.45, 55.78, "Copenhagen", fontsize=10, ha="right", zorder=5)
+    ax.plot(13.62, 54.48, "ks", markersize=5, zorder=5)
+    ax.text(13.5, 54.3, "Mukran (Germany,\nnot counted)", fontsize=9, ha="right" zorder=5)
 
     hist = LineCollection([], linewidths=0.6, zorder=2, animated=True)
     recent = LineCollection([], linewidths=1.6, zorder=3, animated=True)
@@ -128,7 +130,7 @@ def build():
     ev.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
     ev.tick_params(axis="x", labelsize=9)
     ev.grid(True, axis="x", linewidth=0.4, alpha=0.5)
-    ev.set_title("crossings vs terminal unloadings", fontsize=11, loc="left")
+    ev.set_title("crossings vs terminal unloadings (Klaipėda and Inkoo are east of the map)", fontsize=11, loc="left")
     now = ev.axvline(mdates.date2num(START), color="k", linewidth=1, animated=True)
     footer = fig.text(0.17, 0.036, "", fontsize=10.5, family="monospace", animated=True)
     fig.text(0.95, 0.012, "J. Fraser | data: DMA AIS, GIE ALSI, Natural Earth", fontsize=8.5, ha="right", color="0.4")
