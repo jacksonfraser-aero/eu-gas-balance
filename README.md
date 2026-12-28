@@ -4,8 +4,7 @@
 
 ![End-March 2027 EU storage forecast](figures/forecast_fan.png)
 
-On 16 December 2026, EU gas storage held 640 TWh (56.5% full), the lowest mid-December level since at least 2017. Replaying 35 winters of weather, adjusted to today's climate, my model puts end-of-March storage at a median of **14.4%** (1-in-10 cold: 4.2%, 1-in-10 mild: 21.1%), below the previous low of 18.3% in 2018 in most weather years. The model over-draws by about 51 TWh on average in backtests; allowing for that, the median is about 19%, around the 2018 low. The [live dashboard](https://jacksonfraser-aero.github.io/eu-gas-balance/) updates as new data arrives.
-
+On 22 December 2026, EU gas storage held 622 TWh (54.9% full), after the lowest mid-December level since 2017 (table below). Replaying 35 winters of weather from that point, adjusted to today's climate, my model puts end-of-March storage at a median of **15.3%** (1-in-10 cold: 6.3%, 1-in-10 mild: 22.5%), below the previous low of 18.3% in 2018 in most weather years. In backtests the model over-draws by about 51 TWh on average; if that carries over, the median would be about 20%, just above the 2018 low. The [dashboard](https://jacksonfraser-aero.github.io/eu-gas-balance/) is updated with each refresh.
 
 In the US, the lower 48 held 3655 Bcf on 18 December. The same approach on weekly data puts end of March 2027 at a median of **1686 Bcf**, which is about 140 Bcf below the five year average. Record LNG exports outweigh the warmest US autumn on record. With an honest backtest, the US model does not beat the five year average that the market already quotes, and the [US section](#united-states) explains why.
 
@@ -46,10 +45,10 @@ Backtest on seven winters (2019-20 to 2025-26). Each winter the model is trained
 | Average of prior winters | nothing | 90 TWh | 86 TWh | +16 |
 | Persistence (early-winter rate) | nothing | 106 TWh | 70 TWh | -81 |
 
-Over all seven winters the fair model beats averaging previous winters by about 27% and persistence by about 38%, but in the first three of them fewer than five earlier winters were available to average. On the four winters with a full five-year history (2022-23 to 2025-26), its error is 52 TWh against 86 for the five-year average and 70 for persistence. It beats the five-year average in all four winters but persistence in only two, and it over-draws in every one. Its biggest misses were 2019-20, when November to mid-December was a poor guide to the rest of the winter, and 2021-22, when LNG jumped from 2.4 to 3.3 TWh/d after mid-December and record prices cut demand.
+Over all seven winters the fair model beats averaging previous winters by about 27% and persistence by about 38%, but in the first three of them fewer than five earlier winters were available to average. On the four winters with a full five-year history (2022-23 to 2025-26), its error is 52 TWh against 86 for the five-year average and 70 for persistence. It beats the five-year average in all four winters but persistence in only two, and it over-draws in every one. Its biggest miss by far was 2021-22 (185 TWh too much withdrawal), when LNG jumped from 2.4 to 3.3 TWh/d after mid-December and record prices cut demand.
 
-### LNG matters as much as weather
-Holding the weather at its median, LNG send-out 0.5 TWh/d higher or lower (about 3 cargoes a week) moves end-March storage by ±34 TWh, about 3 points: roughly half the gap between median and 1-in-10 cold weather.
+### How Much LNG Matters
+Holding the weather at its median, LNG send-out 0.5 TWh/d higher or lower (about 3 cargoes a week) moves end-March storage by ±34 TWh, about 3 points, which is about a third of the gap between the median and a 1-in-10 cold winter.
 
 ## United States
 
@@ -78,17 +77,18 @@ Each winter the model stands on 15 December, uses only storage published by then
 
 | Method | All 14 winters (2012-13 to 2025-26) | 11 winters with a full five-year history |
 |---|---|---|
-| Model, perfect (actual weather) | 180 | 198 |
+| Model, perfect (actual weather and LNG) | 180 | 198 |
+| Model, weather known (actual weather, LNG held flat) | 197 | 220 |
 | **Model, fair (normal weather)** | **312** | **304** |
 | **Five-year average** | **327** | **284** |
 
-On comparable winters the model does not beat the five year average that the market quotes. It wins 7 of 11 winters, but its misses in very mild winters are larger (2015-16: +983 Bcf; 2016-17: +662 Bcf). With actual weather it would beat the benchmark, so the limit is weather 14 weeks ahead, not the model's structure. In Europe, on the four winters with a full five-year history, the same approach beats the five-year average by 39% and persistence by 25%, whereas in the US, the five year average is already a strong forecast from mid-December.
+On comparable winters the model does not beat the five year average that the market quotes. It wins 7 of 11 winters, but its misses in very mild winters are larger (2015-16: +983 Bcf; 2016-17: +662 Bcf). Given the actual weather alone, with LNG still held flat, it would beat the benchmark (220 against 284 Bcf), so the limit is weather 14 weeks ahead rather than the model's structure. In Europe, on the four winters with a full five-year history, the same approach beats the five-year average by 39% and persistence by 25%, whereas in the US, the five year average is already a strong forecast from mid-December.
 
 ## Shipping module: tracking LNG cargoes from AIS
 
-LNG is the input that moves the forecast most, and terminal data only reports a cargo once it has unloaded. To see cargoes earlier, I tracked LNG carriers into the Baltic using Danish Maritime Authority AIS data (378 days across three winters, ships of 200 m or longer).
+LNG is the supply input the forecast holds flat, so I wanted a direct count of cargoes. I tracked LNG carriers into the Baltic using Danish Maritime Authority AIS data (378 days across three winters, ships of 200 m or longer). This runs on historical daily files, not a live feed.
 
-**Identifying LNG carriers without hand-labelling.** A Gaussian mixture model on ship shape and behaviour (length, beam, draught range, speed, days seen), with nine clusters chosen by BIC, isolated the LNG fleet. An audit of 40 ships found 27 of 27 LNG carriers correctly identified with no false positives, after excluding one floating import terminal. Finding all 27 means the true detection rate is at least 89% at 95% confidence; a larger audit would tighten that.Final fleet: 146 vessels.
+**Identifying LNG carriers without hand-labelling.** A Gaussian mixture model on ship shape and behaviour (length, beam, draught range, speed, days seen), with nine clusters chosen by BIC, picked out the LNG fleet (one cluster, plus a size rule on a second). An audit of 40 ships found 27 of 27 LNG carriers correctly identified with no false positives, after excluding one floating import terminal. The audit ships were chosen from the clusters rather than at random, so this shows the method works on the ships checked; it is not an estimate of the overall detection rate. Final fleet: 146 vessels.
 
 **Counting cargoes.** A gate across the Danish straits records entries and exits; AIS draught separates laden from empty. Result: 295 passages, 133 laden imports (11 of them bound for Mukran in Germany, which the validation below leaves out) and 8 laden exports.
 
@@ -96,10 +96,10 @@ LNG is the input that moves the forecast most, and terminal data only reports a 
 | Winter | Ship-implied energy / terminal unloading |
 |---|---|
 | 2024-25 | 0.89 |
-| 2025-26 | 1.06 |
+| 2025-26 | 1.08 |
 | 2026-27 (to date) | 0.98 |
 
-Of the 122 laden cargoes bound for Poland, Lithuania or Finland, 80% match a terminal unloading within 3 days, usually 1 to 6 days after the crossing. As a placebo, each winter's crossing dates are shifted together by a random number of days, which keeps the spacing between ships: shifted dates match 60% of the time (95% range 55 to 65%). For ships that declare a destination it is 84% against 57%. Terminals unload often, so even shifted dates match 37% within a single day. The real crossings beat the placebo at every window from 1 to 10 days, but by 10 days the margin is small (90% against 86%).
+Of the 122 laden cargoes not declared for Mukran, 83 name a terminal in Poland, Lithuania or Finland; the other 39 have no recognisable destination and may match an unloading in any of the three. With a 3-day window, 80% match a terminal unloading. As a placebo, each winter's crossing dates are shifted together by a random number of days, which keeps the spacing between ships: shifted dates match 60% of the time (95% range 55 to 65%). For ships that declare a destination it is 84% against 57%. Terminals unload often, so even shifted dates match 37% within a single day. The real crossings beat the placebo at every window from 1 to 10 days, but by 10 days the margin is small (90% against 86%).
 
 ## How it was built
 The data loaders and the region refactor were written by coding agents, each working from a written brief within its own git worktree and branch, with no permission to edit existing tests or to commit. The weather weighting, US model and the backtests I wrote, and every merge is mine. A read-only reviewer agent checks each pull request for lookahead bias, unit errors, double counting and train/test leakage, and GitHub Actions runs 53 offline tests on every push. [AGENT_LOG.md](AGENT_LOG.md) records what went wrong at each step and how it was caught, including bugs in my own code.
@@ -107,7 +107,7 @@ The data loaders and the region refactor were written by coding agents, each wor
 ## Decisions
 - **Clustering instead of labelling.** Labelling hundreds of ships by hand was not practical; clustering plus a small audit gives a measured error rate instead of an assumed one.
 - **Placebo test on the timing match.** Terminals unload often, so a high match rate could be luck. Shifting each winter's crossing dates together, rather than drawing random days, keeps the spacing between ships and gives a fair baseline.
-- **Winter-specific levels.** European supply changed completely in 2022, and the US production and exports have grown every year. Giving each winter its own level lets the weather effect be estimated across regimes; the levels themselves trace the loss of pipeline supply.
+- **Winter-specific levels.** European supply changed completely in 2022, and the US production and exports have grown every year. Giving each winter its own level lets the weather effect be estimated across regimes; the levels also absorb other shifts, such as the demand cuts of 2022, so they are not a clean measure of any one change.
 - **Fair backtest.** The headline test uses only what was known on 15 December. The perfect-information versions are reported separately as a ceiling. 
 - **Trend-adjusted weather normals, and no further tuning.** All seven test winters were milder than their 15-year normals. A warming trend (-0.56 HDD/day per decade, fitted on earlier winters only) explains about a third of that; the rest is luck, and I did not tune to a seven-winter sample. The US model uses the same normals, unchanged.
 - **Validating the data, not just the code.** A refresh that moved the backtest led me to silent gaps in the API responses. I added per-year completeness checks rather than trusting a successful response, and reran everything on the complete data.
@@ -138,7 +138,7 @@ The data loaders and the region refactor were written by coding agents, each wor
 | [Open-Meteo archive](https://open-meteo.com) | Daily temperature and wind from 1991: 15 European cities weighted by storage capacity, 23 US cities weighted by 2009 gas use |
 | [Danish Maritime Authority AIS](http://aisdata.ais.dk) | Ship positions in Danish waters |
 
-Data quality: GIE's APIs sometimes return a successful response with whole years or pages missing. My first download lost data this way, which I only found when a routine refresh moved the backtest. The loaders now request one year at a time, check that every year is complete and retry until it is. The summed AGSI series is within 0.7% of GIE's published EU total, and daily storage changes match reported flows with a correlation of 0.98. Short gaps in ALSI send-out are filled forward and longer ones interpolated.  The EIA loaders check for missing and duplicate weeks or months, check that the five regions add up to the Lower 48 within rounding, and never write partial data.
+Data quality: GIE's APIs sometimes return a successful response with whole years or pages missing. My first download lost data this way, which I only found when a routine refresh moved the backtest. The loaders now request one year at a time, check that every year is complete and retry until it is. The summed AGSI series is within 0.7% of GIE's published EU total, and daily storage changes match reported flows with a correlation of 0.98. Short gaps in ALSI send-out are filled forward and longer ones treated as zero after a week.  The EIA loaders check for missing and duplicate weeks or months, check that the five regions add up to the Lower 48 within rounding, and never write partial data.
 
 ## Repository
 | Path | What it does |
