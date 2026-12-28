@@ -47,16 +47,15 @@ def cached(path, lat, lon, end, tz="UTC"):
     return df, f"updated to {end.date()}"
 
 
-def capacity_weights(region=EUROPE):
-    cap = {}
-    for c in region.weather_points:
-        s = pd.read_csv(region.capacity_dir / f"{c}.csv")["capacity_twh"].dropna()
-        cap[c] = s.iloc[-1] if len(s) else 0.0
-    total = sum(cap.values())
-    kept = {c: v for c, v in cap.items() if v / total >= region.min_weight}
-    kept_total = sum(kept.values())
-    print(f"Keeping {len(kept)} countries covering {100 * kept_total / total:.0f}% of capacity\n")
-    return {c: v / kept_total for c, v in kept.items()}
+def capacity_weights(end, region=EUROPE):
+    cap = pd.DataFrame({c: pd.read_csv(region.capacity_dir / f"{c}.csv", index_col="day", parse_dates=True)["capacity_twh"]
+                        for c in region.weather_points})
+    cap = cap.reindex(pd.date_range(START, end)).ffill().bfill().fillna(0.0)
+    share = cap.div(cap.sum(axis=1), axis=0)
+    w = cap.where(share >= region.min_weight, 0.0)
+    w = w.loc[:, w.max() > 0]
+    print(f"Keeping {w.shape[1]} countries; latest weights cover {100 * w.iloc[-1].sum() / cap.iloc[-1].sum():.0f}% of capacity\n")
+    return w.div(w.sum(axis=1), axis=0)
 
 
 def us_points(spec=US_WEATHER):
@@ -72,12 +71,13 @@ def weighted(a, cols, by):
 def europe(end, region=EUROPE):
     EU_RAW.mkdir(parents=True, exist_ok=True)
     parts = []
-    for c, share in capacity_weights(region).items():
+    w = capacity_weights(end, region)
+    for c in w.columns:
         cities = region.weather_points[c]
         for name, lat, lon in cities:
             df, source = cached(EU_RAW / f"{c}_{name}.csv", lat, lon, end)
-            parts.append(df.assign(weight=share / len(cities)))
-            print(f"{c} {name}: {len(df)} days, weight {share / len(cities):.3f} ({source})", flush=True)
+            parts.append(df.assign(weight=df["day"].map(w[c]) / len(cities)))
+            print(f"{c} {name}: {len(df)} days, latest weight {w[c].iloc[-1] / len(cities):.3f} ({source})", flush=True)    
     a = pd.concat(parts, ignore_index=True)
     eu = weighted(a, ["temp_c", "wind_speed_10m_max"], ["day"]).rename(columns={"wind_speed_10m_max": "wind_max_kmh"})
     eu["hdd"] = (region.hdd_base - eu["temp_c"]).clip(lower=0)

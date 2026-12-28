@@ -37,16 +37,16 @@ The LNG coefficient is close to -1, which is what the gas balance says it should
 ### How good the forecast is
 Backtest on seven winters (2019-20 to 2025-26). Each winter the model is trained only on earlier winters, stands on 15 December, and forecasts total withdrawal to 31 March. Error in TWh equals error in end-March storage (11 TWh is about 1 point).
 
-| Method | Knows about 16 Dec to 31 Mar | Mean absolute error | Mean error |
-|---|---|---|---|
-| **Model, fair** | **nothing (normal weather, LNG held flat)** | **65 TWh** | **+51** |
-| Model, LNG known | actual LNG | 55 TWh | +46 |
-| Model, weather known | actual weather | 72 TWh | -11 |
-| Model, perfect | actual weather and LNG | 42 TWh | -16 |
-| Average of prior winters | nothing | 90 TWh | +16 |
-| Persistence (early-winter rate) | nothing | 106 TWh | -81 |
+| Method | Knows about 16 Dec to 31 Mar | Mean absolute error, all 7 winters | Mean absolute error, 4 winters with a full five-year history | Mean error, all 7 winters |
+|---|---|---|---|---|
+| **Model, fair** | **nothing (normal weather, LNG held flat)** | **65 TWh** | **52 TWh** | **+51** |
+| Model, LNG known | actual LNG | 56 TWh | 60 TWh | +46 |
+| Model, weather known | actual weather | 73 TWh | 45 TWh | -11 |
+| Model, perfect | actual weather and LNG | 42 TWh | 14 TWh | -16 |
+| Average of prior winters | nothing | 90 TWh | 86 TWh | +16 |
+| Persistence (early-winter rate) | nothing | 106 TWh | 70 TWh | -81 |
 
-Over all seven winters the fair model beats averaging previous winters by about 28% and persistence by about 39%, but in the first three of them fewer than five earlier winters were available to average. On the four winters with a full five-year history (2022-23 to 2025-26), its error is 54 TWh against 86 for the five-year average and 70 for persistence, it wins all four, and it over-draws in every one. Its biggest misses were 2019-20, when November to mid-December was a poor guide to the rest of the winter, and 2021-22, when LNG jumped from 2.4 to 3.3 TWh/d after mid-December and record prices cut demand.
+Over all seven winters the fair model beats averaging previous winters by about 27% and persistence by about 38%, but in the first three of them fewer than five earlier winters were available to average. On the four winters with a full five-year history (2022-23 to 2025-26), its error is 52 TWh against 86 for the five-year average and 70 for persistence. It beats the five-year average in all four winters but persistence in only two, and it over-draws in every one. Its biggest misses were 2019-20, when November to mid-December was a poor guide to the rest of the winter, and 2021-22, when LNG jumped from 2.4 to 3.3 TWh/d after mid-December and record prices cut demand.
 
 ### LNG matters as much as weather
 Holding the weather at its median, LNG send-out 0.5 TWh/d higher or lower (about 3 cargoes a week) moves end-March storage by ±34 TWh, about 3 points: roughly half the gap between median and 1-in-10 cold weather.
@@ -82,7 +82,7 @@ Each winter the model stands on 15 December, uses only storage published by then
 | **Model, fair (normal weather)** | **312** | **304** |
 | **Five-year average** | **327** | **284** |
 
-On comparable winters the model does not beat the five year average that the market quotes. It wins 7 of 11 winters, but its misses in very mild winters are larger (2015-16: +983 Bcf; 2016-17: +662 Bcf). With actual weather it would beat the benchmark, so the limit is weather 14 weeks ahead, not the model's structure. In Europe, on the four winters with a full five-year history, the same approach beats the five-year average by 37% and persistence by 23%, whereas in the US, the five year average is already a strong forecast from mid-December.
+On comparable winters the model does not beat the five year average that the market quotes. It wins 7 of 11 winters, but its misses in very mild winters are larger (2015-16: +983 Bcf; 2016-17: +662 Bcf). With actual weather it would beat the benchmark, so the limit is weather 14 weeks ahead, not the model's structure. In Europe, on the four winters with a full five-year history, the same approach beats the five-year average by 39% and persistence by 25%, whereas in the US, the five year average is already a strong forecast from mid-December.
 
 ## Shipping module: tracking LNG cargoes from AIS
 
@@ -117,7 +117,7 @@ The data loaders and the region refactor were written by coding agents, each wor
 
 ## Limitations
 - **Both Regions:** The forecast band shows weather uncertainty only. Model error (42 TWh in Europe and 180 Bcf in US, even with perfect information) and LNG uncertainty come on top.
-- **Europe:** the weather weights use today's storage capacities across all of history, and short gaps in LNG send out are interpolated using later values. Both are small lookaheads, found in review. Fixing them changes the Europe numbers, so it is a separate deliberate step.
+- **Europe:** the weather weights now use each country's storage capacity as at each date, and gaps in LNG send-out carry the last known value forward rather than interpolating towards a later one. Both lookaheads were found in review; fixing them moved the fair backtest error by under 2 TWh.
 - **Europe:** The cold tail is not physical: storage would not run to zero, because prices, demand cuts and slower withdrawal from near-empty reservoirs would respond first. Price is not in the model.
 - **US:** the forecast assumes exports continue at their November to mid-December rate.
 - **Shipping:** The shipping module covers only the Baltic, a small share of EU LNG, and is not yet fed into the forecast. Wider coverage needs global AIS.
@@ -126,9 +126,8 @@ The data loaders and the region refactor were written by coding agents, each wor
 
 ## Next steps
 1. **US:** forecast from every week of the winter, and test whether those forecasts predict moves in the Henry Hub futures curve, using only information available at the time and a trading rule fixed in advance.
-2. **Europe:** fix the two lookahead issues and regenerate the baseline. 
-3. Feed tracked cargoes into the European LNG assumption instead of holding it flat.
-4. Model withdrawal capacity as a function of fullness, non-linearly.
+2. Feed tracked cargoes into the European LNG assumption instead of holding it flat.
+3. Model withdrawal capacity as a function of fullness, non-linearly.
 
 ## Data
 | Source | Used for |
