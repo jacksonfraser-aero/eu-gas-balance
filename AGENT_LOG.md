@@ -39,7 +39,7 @@ How AI agents were used on eu-gas-balance, and what went wrong. Agents work from
 |---|---|---|
 | T2's equivalence check used the test fixture's LNG data, because the ALSI files weren't in its worktree. | The agent, in its summary | I ran the four model scripts on real data in main and in the branch: identical apart from folder names in two log lines. |
 | T3b's plan offered to duplicate 20 lines of request code, or have me change `fetch_eia.py` mid-task. | The agent | Duplicated, so the branch didn't depend on a change made to main after it was created. Merging the two is a follow-up. |
-| The reviewer found the planted lookahead: weather weights use today's storage capacities across all of history (`fetch_weather.py:59`). | Reviewer, unprompted | Real. Fix after the call: weights from capacities as at each date, with the baseline regenerated deliberately. |
+| The reviewer found the planted lookahead: weather weights use today's storage capacities across all of history (`fetch_weather.py:59`). | Reviewer, unprompted | Real, and not yet fixed. Weights should use capacities as at each date, with the baseline regenerated deliberately. Listed in the README limitations until then. |
 | The reviewer found a second lookahead nobody had spotted: LNG gaps are interpolated towards the next value, after the gap. | Reviewer | Real and small. Same post-call fix. |
 | My pull request said US LNG exports measure feedgas, and that pre-2016 exports were mostly re-exports. Exports understate feedgas, and Alaskan cargoes were also exported. | Reviewer | Corrected the description. The T5 model starts the LNG effect in 2016. |
 | An unnamed MMcf to Bcf factor. | Reviewer | Named it. |
@@ -70,7 +70,7 @@ Weekly Lower 48 withdrawal on gas-weighted HDD, holidays, month effects and a le
 
 | Problem | Caught by | Decision |
 |---|---|---|
-| The free LNG coefficient was 0.94 against a physical value of 7: winter levels absorb LNG growth together with production growth, and within winters export drops coincide with extreme cold. | Comparing the estimate with a physical prior | Imposed 7, the short-run accounting value. |
+| The free LNG coefficient was 0.94 (1.17 once exports before February 2016 were set to zero) against a physical value of 7: winter levels absorb LNG growth together with production growth, and within winters export drops coincide with extreme cold. | Comparing the estimate with a physical prior | Imposed 7, the short-run accounting value. |
 | The perfect-weather column counted autumn LNG growth twice (level fitted with LNG at September, prediction with actual LNG). It produced a +594 error for 2020-21 that I had attributed to Storm Uri and planned to fix with a cap. | Reviewer, by hand from the saved CSVs | Fixed; 2020-21 is +99. The Uri explanation and the cap were withdrawn. A synthetic-data test now fails without the fix. |
 | The headline "fair beats the five-year average" relied on early winters where that average had only 2 to 4 years. | Reviewer | On the 11 comparable winters the five-year average is better (284 vs 304). The description now leads with that. |
 | "Each rule has an offline test" was false: nothing tested the backtest itself. | Reviewer | Added tests for perfect-weather exactness and for fitting on earlier winters only. |
