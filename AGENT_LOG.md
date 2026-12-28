@@ -63,3 +63,17 @@ How AI agents were used on eu-gas-balance, and what went wrong. Agents work from
 | US days were UTC days (a Los Angeles day ran 4pm to 4pm). | Reviewer | Local time for US cities; Europe kept on UTC so its file is unchanged. |
 | Season summary would print nan from January; pre-existing, Europe too. | Reviewer | Fixed. |
 | While fixing that, I passed the time zone in the wrong position, which would have broken the next weather update for Europe as well. The Europe identical check could not catch it because every city was cached. | The US download failing with start_date=auto | Fixed before merging. |
+
+## T5: US model and fair backtest (PR #5, 27-28 Dec 2026)
+
+Weekly Lower 48 withdrawal on gas-weighted HDD, holidays, month effects and a level for each winter, with LNG imposed at 7 Bcf/week per Bcf/d. Fair backtest from 15 December for 14 winters; end-March forecast across 35 weather years.
+
+| Problem | Caught by | Decision |
+|---|---|---|
+| The free LNG coefficient was 0.94 against a physical value of 7: winter levels absorb LNG growth together with production growth, and within winters export drops coincide with extreme cold. | Comparing the estimate with a physical prior | Imposed 7, the short-run accounting value. |
+| The perfect-weather column counted autumn LNG growth twice (level fitted with LNG at September, prediction with actual LNG). It produced a +594 error for 2020-21 that I had attributed to Storm Uri and planned to fix with a cap. | Reviewer, by hand from the saved CSVs | Fixed; 2020-21 is +99. The Uri explanation and the cap were withdrawn. A synthetic-data test now fails without the fix. |
+| The headline "fair beats the five-year average" relied on early winters where that average had only 2 to 4 years. | Reviewer | On the 11 comparable winters the five-year average is better (284 vs 304). The description now leads with that. |
+| "Each rule has an offline test" was false: nothing tested the backtest itself. | Reviewer | Added tests for perfect-weather exactness and for fitting on earlier winters only. |
+| The September LNG figure cancels out of the forecast, so "LNG held at September" described it wrongly. | Reviewer | Description corrected: the forecast assumes exports continue at their early-winter rate. |
+| The forecast would crash on 29 February next winter. | Reviewer | Fixed. |
+| The log said LNG counts from 2016; the code applied it from 2010. | Reviewer | Code changed to match the physics: zero before Sabine Pass. |
