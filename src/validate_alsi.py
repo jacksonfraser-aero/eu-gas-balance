@@ -2,19 +2,21 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import json
 
 ROOT = Path(__file__).resolve().parents[1]
 ALSI = ROOT / "data" / "raw" / "alsi"
 PASSAGES = ROOT / "data" / "interim" / "baltic_passages.csv"
 POS = ROOT / "data" / "interim" / "positions"
 MATCHES = ROOT / "data" / "processed" / "cargo_matches.csv"
+SUMMARY = ROOT / "data" / "processed" / "cargo_summary.json"
 
 COUNTRIES = ["PL", "LT", "FI"]
 TERMINALS = {"PL": ["PLSWI", "SWINOU"], "LT": ["LTKLJ", "KLAIP"], "FI": ["FIINK", "INKOO"]}
 EVENT_GWH = 300
 MAX_LAG = 10
 PLACEBO_RUNS = 100
-
+WINDOWS = (1, 2, 3, 5, MAX_LAG)
 
 def destination_country(dest):
     d = str(dest).upper().replace(" ", "").replace("_", "")
@@ -69,14 +71,20 @@ def match_rate(imports, events, max_lag):
     return m["lag_days"].notna().mean()
 
 
+def shifted(imports, covered, rng):
+    p = imports.copy()
+    seasons = covered.map(season)
+    for s, g in p.groupby(p["day"].map(season)):
+        days = covered[seasons == s].to_numpy()
+        i = np.searchsorted(days, g["day"].to_numpy())
+        k = rng.integers(5, len(days) - 5)
+        p.loc[g.index, "day"] = days[(i + k) % len(days)]
+    return p
+
+
 def placebo(imports, events, covered, max_lag, runs=PLACEBO_RUNS, seed=0):
     rng = np.random.default_rng(seed)
-    rates = []
-    for _ in range(runs):
-        p = imports.copy()
-        p["day"] = rng.choice(covered.values, size=len(p))
-        rates.append(match_rate(p, events, max_lag))
-    return np.array(rates)
+    return np.array([match_rate(shifted(imports, covered, rng), events, max_lag) for _ in range(runs)])
 
 
 def main():
@@ -86,8 +94,9 @@ def main():
     imports = x[x["flow"] == "import"].copy()
     imports["day"] = imports["ts"].dt.floor("D")
     imports["country"] = imports["Destination"].map(destination_country)
+    n_all, n_de = len(imports), int((imports["country"] == "DE").sum())
     imports = imports[imports["country"] != "DE"]
-
+    print(f"Laden imports: {n_all}, of which {n_de} declared Mukran and are dropped, leaving {len(imports)}\n")
     a = alsi[alsi["day"].isin(covered)]
     bal = pd.DataFrame({
         "tracked_cargoes": imports.groupby(imports["day"].map(season)).size(),
@@ -114,13 +123,21 @@ def main():
           f"{int(events['used'].sum())}/{len(events)} ({events['used'].mean():.0%})")
     print(events.groupby("country")["used"].agg(events="size", matched="sum").to_string(), "\n")
 
-    print(f"Placebo: same cargoes on random days, {PLACEBO_RUNS} runs")
-    for lag in (3, MAX_LAG):
-        real = match_rate(imports, events0, lag)
-        p = placebo(imports, events0, covered, lag)
+    known = imports[imports["country"] != "?"]
+    summary = {"winters": int(imports["day"].map(season).nunique()), "laden_imports": n_all,
+               "dropped_mukran": n_de, "sample": len(imports), "known": len(known), "windows": {}}
+    print(f"Placebo: each winter's crossing dates shifted together, {PLACEBO_RUNS} runs")
+    for lag in WINDOWS:
+        real, p = match_rate(imports, events0, lag), placebo(imports, events0, covered, lag)
+        real_k, p_k = match_rate(known, events0, lag), placebo(known, events0, covered, lag)
         lo, hi = np.percentile(p, [2.5, 97.5])
-        print(f"  window 0-{lag} days: real {real:.0%}, placebo {p.mean():.0%} "
-              f"(95% range {lo:.0%}-{hi:.0%})")
+        print(f"  0-{lag:>2} days: all {real:.0%} vs placebo {p.mean():.0%} ({lo:.0%}-{hi:.0%}) | "
+              f"known destination {real_k:.0%} vs placebo {p_k.mean():.0%}")
+        summary["windows"][lag] = {"real": round(real, 3), "placebo": round(p.mean(), 3),
+                                   "placebo_lo": round(lo, 3), "placebo_hi": round(hi, 3),
+                                   "known": round(real_k, 3), "known_placebo": round(p_k.mean(), 3)}
+    SUMMARY.write_text(json.dumps(summary, indent=2))
+    print(f"\nWrote {SUMMARY}")
 
 
 if __name__ == "__main__":

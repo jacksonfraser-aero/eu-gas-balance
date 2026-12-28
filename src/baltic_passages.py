@@ -12,6 +12,7 @@ DAILY = ROOT / "data" / "processed" / "baltic_lng_daily.csv"
 LON_GATE, LAT_SOUND, LON_EAST = 12.3, 55.5, 13.0
 MIN_STAY = pd.Timedelta("12h")
 MIN_GAP = pd.Timedelta("48h")
+MAX_SILENCE = pd.Timedelta("24h")
 MWH_PER_M3 = 6.6
 LOAD_FACTOR = 0.95
 
@@ -34,19 +35,25 @@ def transitions(t):
     t = t.copy()
     t["inside"] = (((t["Longitude"] >= LON_GATE) & (t["Latitude"] <= LAT_SOUND))
                    | (t["Longitude"] >= LON_EAST)).astype(int)
-    t["change"] = t.groupby("MMSI")["inside"].diff()
+    g = t.groupby("MMSI")
+    t["change"] = g["inside"].diff()
+    t.loc[g["ts"].diff() > MAX_SILENCE, "change"] = np.nan
     x = t[t["change"].abs() == 1].copy()
     x["direction"] = np.where(x["change"] == 1, "into_baltic", "out_of_baltic")
     return x.drop(columns=["inside", "change"]).sort_values(["MMSI", "ts"])
 
 
 def debounce(x):
-    g = x.groupby("MMSI")
-    to_next = g["ts"].shift(-1) - x["ts"]
-    from_prev = x["ts"] - g["ts"].shift()
-    blip = (((to_next < MIN_STAY) & (g["direction"].shift(-1) != x["direction"]))
-            | ((from_prev < MIN_STAY) & (g["direction"].shift() != x["direction"])))
-    x = x[~blip].sort_values(["MMSI", "direction", "ts"])
+    keep = []
+    for _, g in x.groupby("MMSI"):
+        stack = []
+        for i, ts, d in zip(g.index, g["ts"], g["direction"]):
+            if stack and stack[-1][2] != d and ts - stack[-1][1] < MIN_STAY:
+                stack.pop()
+            else:
+                stack.append((i, ts, d))
+        keep += [i for i, _, _ in stack]
+    x = x.loc[keep].sort_values(["MMSI", "direction", "ts"])
     gap = x.groupby(["MMSI", "direction"])["ts"].diff()
     return x[gap.isna() | (gap > MIN_GAP)].sort_values(["MMSI", "ts"])
 
