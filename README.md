@@ -88,7 +88,7 @@ On comparable winters the model does not beat the five year average that the mar
 
 LNG is the input that moves the forecast most, and terminal data only reports a cargo once it has unloaded. To see cargoes earlier, I tracked LNG carriers into the Baltic using Danish Maritime Authority AIS data (378 days across three winters, ships of 200 m or longer).
 
-**Identifying LNG carriers without hand-labelling.** A Gaussian mixture model on ship shape and behaviour (length, beam, draught range, speed, days seen), with nine clusters chosen by BIC, isolated the LNG fleet. An audit of 40 ships found 27 of 27 LNG carriers correctly identified with no false positives, after excluding one floating import terminal. Final fleet: 146 vessels.
+**Identifying LNG carriers without hand-labelling.** A Gaussian mixture model on ship shape and behaviour (length, beam, draught range, speed, days seen), with nine clusters chosen by BIC, isolated the LNG fleet. An audit of 40 ships found 27 of 27 LNG carriers correctly identified with no false positives, after excluding one floating import terminal. Finding all 27 means the true detection rate is at least 89% at 95% confidence; a larger audit would tighten that.Final fleet: 146 vessels.
 
 **Counting cargoes.** A gate across the Danish straits records entries and exits; AIS draught separates laden from empty. Result: 295 passages, 133 laden imports (11 of them bound for Mukran in Germany, which the validation below leaves out) and 8 laden exports.
 

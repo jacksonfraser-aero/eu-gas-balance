@@ -51,7 +51,7 @@ def load():
             p.append(a[:-1, :3])
             q.append(a[1:, :3])
             lad.append(a[:-1, 3])
-    p, q, lad = np.vstack(p), np.vstack(q), np.concatenate(lad).astype(bool)
+    p, q, lad = np.vstack(p), np.vstack(q), np.concatenate(lad).astype(int)
     t_start, t_end = minutes(START), minutes(END)
     ts = pd.to_datetime(pd.read_csv(PROCESSED / "cargo_matches.csv")["ts"], utc=True).dt.tz_convert(None)
     crossings = ((ts - T0).dt.total_seconds() / 60).to_numpy()
@@ -103,6 +103,7 @@ def build():
     heads = ax.scatter([], [], s=22, zorder=6, edgecolors="k", linewidths=0.4, animated=True)
     ax.plot([], [], color="C1", linewidth=2, label="laden")
     ax.plot([], [], color="C0", linewidth=2, label="ballast (empty)")
+    ax.plot([], [], color="0.55", linewidth=2, label="draught unknown")
     ax.legend(loc="upper left", fontsize=10)
     stamp = ax.text(0.98, 0.03, "", transform=ax.transAxes, ha="right", va="bottom", fontsize=12, family="monospace",
                     bbox=dict(boxstyle="square", facecolor="white", edgecolor="0.5"), zorder=7, animated=True)
@@ -133,8 +134,8 @@ def build():
     fig.text(0.95, 0.012, "J. Fraser | data: DMA AIS, GIE ALSI, Natural Earth", fontsize=8.5, ha="right", color="0.4")
 
     t_first = minutes(START) - TRAIL
-    orange, blue = matplotlib.colors.to_rgba("C1"), matplotlib.colors.to_rgba("C0")
-    seg_rgba = np.where(lad[:, None], orange, blue)
+    palette = {1: matplotlib.colors.to_rgba("C1"), 0: matplotlib.colors.to_rgba("C0"), -1: matplotlib.colors.to_rgba("0.55")}
+    seg_rgba = np.array([palette[v] for v in lad])
 
     def update(t, i):
         done = q[:, 0] <= t
@@ -144,9 +145,8 @@ def build():
         f = (t - p[live, 0]) / (q[live, 0] - p[live, 0])
         tip = p[live][:, 1:3] + (q[live][:, 1:3] - p[live][:, 1:3]) * f[:, None]
         segs = np.concatenate([np.stack([p[new][:, 1:3], q[new][:, 1:3]], 1), np.stack([p[live][:, 1:3], tip], 1)])
-        ladn = np.concatenate([lad[new], lad[live]])
         age = np.concatenate([t - q[new, 0], np.zeros(live.sum())])
-        rgba = np.where(ladn[:, None], orange, blue)
+        rgba = np.concatenate([seg_rgba[new], seg_rgba[live]])
         rgba[:, 3] = 0.25 + 0.75 * (1 - age / TRAIL)
         recent.set_segments(segs)
         recent.set_color(rgba)
@@ -174,7 +174,7 @@ def build():
         if fresh.any():
             hist.set_segments(np.stack([p[fresh][:, 1:3], q[fresh][:, 1:3]], 1))
             faded = seg_rgba[fresh].copy()
-            faded[:, 3] = np.where(lad[fresh], 0.22, 0.14)
+            faded[:, 3] = np.where(lad[fresh] == 1, 0.22, 0.14)
             hist.set_color(faded)
             ax.draw_artist(hist)
             state["bg"] = fig.canvas.copy_from_bbox(fig.bbox)
