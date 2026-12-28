@@ -96,7 +96,7 @@ def build():
     ax.plot(12.57, 55.68, "ko", markersize=4, zorder=5)
     ax.text(12.45, 55.78, "Copenhagen", fontsize=10, ha="right", zorder=5)
     ax.plot(13.62, 54.48, "ks", markersize=5, zorder=5)
-    ax.text(13.5, 54.3, "Mukran (Germany,\nnot counted)", fontsize=9, ha="right" zorder=5)
+    ax.text(13.5, 54.3, "Mukran (Germany,\nnot counted)", fontsize=9, ha="right", zorder=5)
 
     hist = LineCollection([], linewidths=0.6, zorder=2, animated=True)
     recent = LineCollection([], linewidths=1.6, zorder=3, animated=True)
