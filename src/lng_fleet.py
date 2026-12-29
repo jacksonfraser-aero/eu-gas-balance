@@ -24,6 +24,9 @@ def main():
 
     a = pd.read_csv(AUDIT).dropna(subset=["label"])
     a["label"] = a["label"].astype(int)
+    a = a.drop(columns="cluster").merge(df[["MMSI", "cluster"]], on="MMSI", how="left")
+    if a["cluster"].isna().any():
+        raise RuntimeError(f"{int(a['cluster'].isna().sum())} audit ships missing from {CLUSTERS.name}")
     a["pred"] = flag(a, excluded)
     tp = int((a["pred"] & (a["label"] == 1)).sum())
     fp = int((a["pred"] & (a["label"] == 0)).sum())
@@ -32,6 +35,8 @@ def main():
     print(f"LNG cargo fleet: {int(df['is_lng'].sum())} vessels, {len(excluded)} excluded as non-cargo -> {OUT}")
     print(f"Audit (n={len(a)}): TP {tp}, FP {fp}, FN {fn}, "
           f"precision {tp / (tp + fp):.0%}, recall {tp / (tp + fn):.0%}")
+    if fp or fn:
+        raise RuntimeError("the fleet no longer matches the audit: check the cluster numbers in flag()")
 
 
 if __name__ == "__main__":

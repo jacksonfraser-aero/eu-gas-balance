@@ -32,6 +32,7 @@ COUNTRIES = [
     "SE"]
 FIELDS = {"gasInStorage": "storage_twh", "injection": "injection_gwh", "withdrawal": "withdrawal_gwh", "workingGasVolume": "capacity_twh"}
 CHECK_DAY, CHECK_TWH = "2026-12-15", 647.26
+COMPLETE_FROM = "2017-11-01"
 
 def get(params, key):
     for wait in (5, 20, 60, 0):
@@ -87,6 +88,16 @@ def tidy(rows):
         out[dst] = pd.to_numeric(df[src], errors="coerce") if src in df else float("nan")
     return out.sort_values("day").drop_duplicates("day")
 
+def complete_days(allc, n=len(COUNTRIES), since=COMPLETE_FROM):
+    have = allc.dropna(subset=["storage_twh"]).groupby("day")["country"].nunique()
+    have = have.reindex(pd.date_range(since, allc["day"].max()), fill_value=0)
+    ok = have == n
+    last = ok[ok].index.max()
+    gaps = ok[:last][~ok[:last]]
+    if len(gaps):
+        raise RuntimeError(f"{len(gaps)} days since {since} are missing a country, first {gaps.index[0].date()}")
+    return allc[allc["day"] <= last], last
+
 def main():
     key = os.environ.get("AGSI_KEY")
     if not key:
@@ -102,7 +113,8 @@ def main():
         print(f"{c}: {len(df)} days from {df['day'].min().date()},  "
                           f"capacity {df['capacity_twh'].iloc[-1]:.0f} TWh", flush=True)
 
-    allc = pd.concat(parts, ignore_index=True)
+    allc, last = complete_days(pd.concat(parts, ignore_index=True))
+    print(f"\nAll {len(COUNTRIES)} countries reported every day from {COMPLETE_FROM} to {last.date()}")
     eu = allc.groupby("day").agg(
         storage_twh=("storage_twh", "sum"), injection_gwh=("injection_gwh", "sum"),
         withdrawal_gwh=("withdrawal_gwh", "sum"), capacity_twh=("capacity_twh", "sum"),

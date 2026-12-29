@@ -1,6 +1,6 @@
 # Agent Log
 
-How AI agents were used on eu-gas-balance, and what went wrong. Agents work from written briefs in their own git worktrees and branch, they cannot edit existing tests and never commit. I personally review, commit and merge everything. A read-only reviewer subagent (Read, Grep, Glob) checks each pull request for lookahead bias, unit errors, double counting and train/test leakage.
+How AI agents were used on eu-gas-balance, and what went wrong. Agents work from written briefs in their own git worktrees and branch, they are told not to edit existing tests and never commit. I personally review, commit and merge everything. A read-only reviewer subagent (Read, Grep, Glob) checks each pull request for lookahead bias, unit errors, double counting and train/test leakage.
 
 ## T3: EIA weekly US storage loader (PR #1, 23 Dec 2026)
 
@@ -57,7 +57,7 @@ How AI agents were used on eu-gas-balance, and what went wrong. Agents work from
 |---|---|---|
 | Ohio is in EIA's East region, not the Midwest; guessing regions from memory would have misplaced it. | Checking EIA's definitions before writing code | Regions taken from EIA's published list. |
 | Regional storage before June 2015 is EIA's estimate, not reported data. | Same check | The US model uses the Lower 48 total. |
-| A record warm autumn (HDD 26% below every year since 1991) looked like a bug. | My own check | Verified month by month and against the AGA's gas-weighted HDD (35% vs 33% below normal in October) and EIA's draws. Real. |
+| A record warm autumn (October and November HDD 27% below the 1991-2020 average, lower than any year since 1991) looked like a bug. | My own check | Verified month by month and against the AGA's gas-weighted HDD (35% vs 33% below normal in October) and EIA's draws. Real. |
 | Two tests did not test what their names claimed: the HDD test never ran the US code, and nothing tied the 23 hand-copied weights to EIA's data. | Reviewer | Calculation moved into a function the test calls; 2009 EIA data saved as a fixture and all 23 values tested against it. |
 | My PR description said the weights came from before the data started; true for storage (2010), not weather (1991). | Reviewer | Reworded. |
 | US days were UTC days (a Los Angeles day ran 4pm to 4pm). | Reviewer | Local time for US cities; Europe kept on UTC so its file is unchanged. |
@@ -77,3 +77,19 @@ Weekly Lower 48 withdrawal on gas-weighted HDD, holidays, month effects and a le
 | The September LNG figure cancels out of the forecast, so "LNG held at September" described it wrongly. | Reviewer | Description corrected: the forecast assumes exports continue at their early-winter rate. |
 | The forecast would crash on 29 February next winter. | Reviewer | Fixed. |
 | The log said LNG counts from 2016; the code applied it from 2010. | Reviewer | Code changed to match the physics: zero before Sabine Pass. |
+
+## Pre-publication review (28 to 29 Dec 2026)
+
+Before posting, I had the whole repo reviewed four times in fresh chats with no project context, asking for every claim that the code or outputs contradict. The fixes on 28 December went straight to main without a pull request; the rest went through one pull request.
+
+| Problem | Caught by | Decision |
+|---|---|---|
+| The gate counted a ship that crossed and came back within hours, and a long AIS gap could create a crossing that never happened. | Review | Debounce rewritten so a short return cancels the crossing, and no crossing is recorded across more than 24 hours of silence (`b2f78d2`). Laden imports went from 130 to 133. Tests added later. |
+| The placebo drew random days, which breaks up the spacing between ships, so it understated chance matches. | Review | I changed it after the review so each winter's crossing dates are shifted together. The 3-day placebo went from 52% to 60%. |
+| The backtest used the capacity at the end of the winter, not on 15 December. | Review | Uses the capacity on the stand date (`f8c8269`). The fair error moved by about 0.002 TWh; baseline regenerated deliberately. |
+| I described the cluster audit as out-of-sample. The size rule was written after seeing it. | Review | Docs now say it is in-sample. |
+| The audit score could not detect a renumbered clustering, because it used the cluster numbers saved at audit time. | Review | Audit now uses the current clusters and the script stops if the fleet no longer matches. |
+| Nothing tested the ship tracking or the European point-in-time rules. | Review | Tests for the gate, the one-to-one matching, the placebo shift, the normals, the trend and the training split, each checked to fail on a broken version. |
+| The AGSI loader summed whatever countries were present, so a missing country-day would lower the EU total without warning. | Review | It now stops on any gap from November 2017. The current data had none. |
+| Several claims in the docs were stronger than the evidence, for example that the forecast beat persistence in all four comparable winters, and that the weather normals were not tuned. | Review | Reworded to what the outputs and the git history show. |
+| The video drew ships with unknown draught as laden. | My own check | Unknown draught is now its own colour. |
