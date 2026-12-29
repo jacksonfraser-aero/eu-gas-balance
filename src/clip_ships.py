@@ -137,6 +137,7 @@ def build():
     fig.text(0.95, 0.012, "J. Fraser | data: DMA AIS, GIE ALSI, Natural Earth", fontsize=8.5, ha="right", color="0.4")
 
     t_first = minutes(START) - TRAIL
+    last_day = minutes(END) - 1
     palette = {1: matplotlib.colors.to_rgba(LADEN), 0: matplotlib.colors.to_rgba(EMPTY), -1: matplotlib.colors.to_rgba(UNKNOWN)}
     seg_rgba = np.array([palette[v] for v in lad])
 
@@ -156,14 +157,14 @@ def build():
         heads.set_offsets(tip if len(tip) else np.empty((0, 2)))
         heads.set_facecolors(seg_rgba[live] if len(tip) else [])
         n = int((crossings <= t).sum())
-        stamp.set_text(f"{date_of(t):%Y-%m-%d}   cargoes in: {n:3d}")
+        stamp.set_text(f"{date_of(min(t, last_day)):%Y-%m-%d}   cargoes in: {n:3d}")
         for k, (arr, x, sc) in dots.items():
             m = arr <= t
             sc.set_offsets(np.column_stack([x[m], np.full(m.sum(), rows[k])]) if m.any() else np.empty((0, 2)))
         now.set_xdata([mdates.date2num(date_of(t))] * 2)
         if i >= RUN:
             w = summary["windows"]["3"]
-            footer.set_text(f"378 winter days to 15 Dec 2026, {summary['sample']} cargoes: {w['real']:.0%} matched to an "
+            footer.set_text(f"All {summary['sample']} cargoes, 378 winter days: {w['real']:.0%} matched an "
                             f"unloading within 3 days (placebo {w['placebo']:.0%})")
 
     fig.canvas.draw()
