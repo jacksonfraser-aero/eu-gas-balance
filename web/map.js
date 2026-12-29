@@ -68,6 +68,7 @@ function stats(t, n) {
     row("Terminal unloadings, PL LT FI", `${unl.length} (${twh(unl)} TWh)`) +
     `<div class="legend"><span><i style="background:#338ced"></i>Laden</span>` +
     `<span><i style="background:#b0b0b0"></i>In ballast</span>` +
+    `<span><i style="background:#5a5a5a"></i>Draught unknown</span>` +
     `<span><i style="background:#efefef"></i>Terminal</span></div>`;
 }
 
