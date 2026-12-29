@@ -37,6 +37,8 @@ Daily EU net withdrawal (TWh/d), regressed on weather, calendar, storage fullnes
 
 The LNG coefficient is negative and below 1 in size. The gas balance suggests about -1, since each extra unit of LNG should displace about a unit of storage withdrawal; a likely reason for the gap is that LNG arrives when it is cold and prices are high.
 
+The table describes the fit over every winter so far. The forecast itself uses coefficients fitted only on winters before this one (2017-18 to 2025-26), with this winter's level estimated from its data so far, so the coefficients it uses differ slightly from these.
+
 ### How good the forecast is
 Backtest on seven winters (2019-20 to 2025-26). Each winter the model is trained only on earlier winters, stands on 15 December, and forecasts total withdrawal to 31 March. Error in TWh equals error in end-March storage (11 TWh is about 1 point).
 
