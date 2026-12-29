@@ -20,7 +20,6 @@ def main():
     excluded = set(pd.read_csv(EXCLUDE)["MMSI"]) if EXCLUDE.exists() else set()
     df = pd.read_csv(CLUSTERS)
     df["is_lng"] = flag(df, excluded)
-    df[df["is_lng"]].to_csv(OUT, index=False)
 
     a = pd.read_csv(AUDIT).dropna(subset=["label"])
     a["label"] = a["label"].astype(int)
@@ -37,6 +36,7 @@ def main():
           f"precision {tp / (tp + fp):.0%}, recall {tp / (tp + fn):.0%}")
     if fp or fn:
         raise RuntimeError("the fleet no longer matches the audit: check the cluster numbers in flag()")
+    df[df["is_lng"]].to_csv(OUT, index=False)
 
 
 if __name__ == "__main__":

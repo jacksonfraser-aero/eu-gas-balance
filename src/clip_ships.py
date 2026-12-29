@@ -163,7 +163,7 @@ def build():
         now.set_xdata([mdates.date2num(date_of(t))] * 2)
         if i >= RUN:
             w = summary["windows"]["3"]
-            footer.set_text(f"Nov 2024 to Dec 2026, {summary['sample']} cargoes: {w['real']:.0%} matched to an "
+            footer.set_text(f"378 winter days to 15 Dec 2026, {summary['sample']} cargoes: {w['real']:.0%} matched to an "
                             f"unloading within 3 days (placebo {w['placebo']:.0%})")
 
     fig.canvas.draw()
