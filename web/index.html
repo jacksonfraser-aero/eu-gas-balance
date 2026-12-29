@@ -29,7 +29,7 @@
     </nav>
   </header>
   <ul class="story">
-    <li>Europe entered winter low: storage was 72% full on 1 October, against 83% and 94% in the two previous years, and high LNG send-out has helped keep the draw in line with recent winters.</li>
+    <li>Europe entered winter low after losing Qatari LNG when the Strait of Hormuz closed: storage was 75% full on 1 November, against 83% and 95% in the two previous years, and it has drawn down faster than last winter in colder weather.</li>
     <li id="story-median"></li>
     <li id="story-lng"></li>
   </ul>
@@ -52,7 +52,7 @@
   <p class="note">Daily EU storage withdrawal modelled on weather, calendar, storage fullness and LNG send-out, fitted on winters 2017-18 to 2025-26. Each replayed winter's weather is adjusted to today's climate. The band shows weather uncertainty only; in backtests the model over-draws by about <span id="bias"></span> TWh on average. One cargo is taken as 1.1 TWh.</p>
 
   <h2>LNG carriers into the Baltic</h2>
-  <p class="sub">146 LNG carriers seen in Danish waters, found by clustering AIS data plus a size rule. Trails show the last 3 days. Terminal dots swell when ALSI records an unloading.</p>
+  <p class="sub">146 LNG carriers seen in Danish waters, found by clustering AIS data plus a size rule. Trails show the last 3 days. Terminal dots swell when I infer an unloading from ALSI's stock and send-out data.</p>
   <section class="controls">
     <label>Winter <select id="winter"></select></label>
     <button id="play">Play</button>
@@ -64,10 +64,10 @@
   </div>
 
   <h2>How good is the model?</h2>
-  <p class="sub">For each past winter, the model stands on 15 December using only earlier data and forecasts withdrawal to 31 March. Errors are in TWh (11 TWh is about 1 point of storage); positive means the forecast drew too much.</p>
+  <p class="sub">For each past winter, the model stands on 15 December, using only data dated up to then in today's version, and forecasts withdrawal to 31 March. Errors are in TWh (11 TWh is about 1 point of storage); positive means the forecast drew too much. The first three winters have fewer than five earlier years to average, and over the last four the model beats persistence in two.</p>
   <table class="bt" id="bt"></table>
 
-  <footer>Data: GIE AGSI+ and ALSI, Open-Meteo, Danish Maritime Authority AIS. Basemap © CARTO, © OpenStreetMap contributors. Built by Jackson Fraser.</footer>
+  <footer>Data: GIE AGSI+ and ALSI, Open-Meteo, Danish Maritime Authority AIS. Basemap © CARTO, © OpenStreetMap contributors. Model and data by Jackson Fraser; page code written with an AI coding assistant.</footer>
 </main>
 <div id="tip" class="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>

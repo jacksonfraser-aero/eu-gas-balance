@@ -80,16 +80,18 @@ Weekly Lower 48 withdrawal on gas-weighted HDD, holidays, month effects and a le
 
 ## Pre-publication review (28 to 29 Dec 2026)
 
-Before posting, I had the whole repo reviewed four times in fresh chats with no project context, asking for every claim that the code or outputs contradict. The fixes on 28 December went straight to main without a pull request; the rest went through one pull request.
+Before posting, I had the whole repo reviewed five times by an AI model in fresh chats with no project context, asking for every claim that the code or outputs contradict. The fixes on 28 and 29 December went straight to main without a pull request; the later rounds went through pull requests.
 
 | Problem | Caught by | Decision |
 |---|---|---|
-| The gate counted a ship that crossed and came back within hours, and a long AIS gap could create a crossing that never happened. | Review | Debounce rewritten so a short return cancels the crossing, and no crossing is recorded across more than 24 hours of silence (`b2f78d2`). Laden imports went from 130 to 133. Tests added later. |
-| The placebo drew random days, which breaks up the spacing between ships, so it understated chance matches. | Review | I changed it after the review so each winter's crossing dates are shifted together. The 3-day placebo went from 52% to 60%. |
-| The backtest used the capacity at the end of the winter, not on 15 December. | Review | Uses the capacity on the stand date (`f8c8269`). The fair error moved by about 0.002 TWh; baseline regenerated deliberately. |
-| I described the cluster audit as out-of-sample. The size rule was written after seeing it. | Review | Docs now say it is in-sample. |
-| The audit score could not detect a renumbered clustering, because it used the cluster numbers saved at audit time. | Review | Audit now uses the current clusters and the script stops if the fleet no longer matches. |
-| Nothing tested the ship tracking or the European point-in-time rules. | Review | Tests for the gate, the one-to-one matching, the placebo shift, the normals, the trend and the training split, each checked to fail on a broken version. |
-| The AGSI loader summed whatever countries were present, so a missing country-day would lower the EU total without warning. | Review | It now stops on any gap from November 2017. The current data had none. |
-| Several claims in the docs were stronger than the evidence, for example that the forecast beat persistence in all four comparable winters, and that the weather normals were not tuned. | Review | Reworded to what the outputs and the git history show. |
+| The gate counted a ship that crossed and came back within hours, and a long AIS gap could create a crossing that never happened. | AI review | Debounce rewritten so a short return cancels the crossing, and no crossing is recorded across more than 24 hours of silence (`b2f78d2`). Laden imports went from 130 to 133. Tests added later. |
+| The placebo drew random days, which breaks up the spacing between ships, so it understated chance matches. | AI review | I changed it after the review so each winter's crossing dates are shifted together. The 3-day placebo went from 52% to 60%. |
+| The backtest used the capacity at the end of the winter, not on 15 December. | AI review | Uses the capacity on the stand date (`f8c8269`). The fair error moved by about 0.002 TWh; baseline regenerated deliberately. |
+| I described the cluster audit as out-of-sample. The size rule was written after seeing it. | AI review | Docs now say it is in-sample. |
+| The audit score could not detect a renumbered clustering, because it used the cluster numbers saved at audit time. | AI review | Audit now uses the current clusters and the script stops if the fleet no longer matches. A later review found it still wrote the fleet file before checking; it now writes only after both checks pass. |
+| Nothing tested the ship tracking or the European point-in-time rules. | AI review | Tests for the gate, the one-to-one matching, the placebo shift, the normals, the trend and the training split, each checked to fail on a broken version. |
+| The AGSI loader summed whatever countries were present, so a missing country-day would lower the EU total without warning. | AI review | It now stops on any gap from November 2017. The current data had none. |
+| Several claims in the docs were stronger than the evidence, for example that the forecast beat persistence in all four comparable winters, and that the weather normals were not tuned. | AI review | Reworded to what the outputs and the git history show. The LNG term, the 15-year window and the trend were all chosen with the backtest visible (`99cb634`, `c61d17c`, `4c4e1d7`), so the docs now say the backtest is not out of sample on the specification. |
+| The write-up explained low storage without mentioning the loss of Qatari LNG after the Strait of Hormuz closed, or the EU ban on Russian long-term LNG from 1 January 2027. | AI review | Both added, with sources. |
+| The 1-in-10 band looks too narrow: the last seven winters' actual draws, taken off this year's level, end March between about 8% and 28%. | AI review | Added to the limitations. The band is not recalibrated yet. |
 | The video drew ships with unknown draught as laden. | My own check | Unknown draught is now its own colour. |
